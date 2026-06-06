@@ -1,7 +1,13 @@
-# Nestjs specific
+# Docusaurus
+.docusaurus/
+/build/
+/node_modules/
+
+# pnpm
+pnpm-debug.log*
+
+# temp
 /dist
-/node_modules
-/build
 /tmp
 
 # Logs
