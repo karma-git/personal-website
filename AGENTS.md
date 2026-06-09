@@ -181,3 +181,54 @@ Use the `/migrate-docs` skill: it handles conversion from:
 - **Plain Markdown**
 
 Backup folders from the old site are at `docs-migrate/`, `blog-migrate/`, `src-migrate/`.
+
+### MkDocs-Material → Docusaurus 3
+
+Migration script: `migrate.py` (root of repo). Source: `kb-public` repo at `/Users/ahorbach/tech/kb-public/documentation/docs`.
+
+#### Directory mapping
+
+| Source (MkDocs)         | Destination (Docusaurus)                              |
+|-------------------------|-------------------------------------------------------|
+| `docs/devops/`          | `docs/DevOps/`                                        |
+| `docs/cncf/`            | `docs/CNCF/`                                          |
+| `docs/kke/`             | `docs/KKE/`                                           |
+| `docs/sre/notes/`       | `docs/observability/`                                 |
+| `docs/sre/sre-book-1/`  | skip — already exists in `docs/observability/sre-book-1/` |
+| `docs/docops/`          | `docs/DocOps/`                                        |
+| `docs/blog/`            | `blog/`                                               |
+| `docs/home/`            | `docs/` (только `career.md`)                         |
+
+#### Syntax conversions
+
+| Feature | MkDocs | Docusaurus |
+|---------|--------|------------|
+| Admonitions | `!!! note "Title"` + 4-space indent | `:::note[Title]` … `:::` |
+| Collapsible admonitions | `??? info` | same `:::info[Info]` (no native collapse) |
+| Tabs | `=== "Tab1"` + 4-space indent | `<Tabs>` / `<TabItem>` JSX + import |
+| Code highlights | `` ```py hl_lines="2 3" `` | `` ```py {2,3} `` |
+| Front matter | `comments: true` | remove — no equivalent |
+| Blog date | not required | add `date: YYYY-MM-DD` (from filename) |
+
+Tabs require import at the top of the file (after frontmatter):
+```
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+```
+
+#### Common MDX build errors
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `Unexpected character /` | `<https://url>` autolink | `[https://url](https://url)` |
+| `Unexpected character @` | `<email@domain>` autolink | remove `<>`, leave plain text |
+| `<embed src="...">` | unsupported HTML | `[Open PDF](url)` |
+| Duplicate doc id | `5-foo.md` and `12-foo.md` → same id `foo` | add `id: 5-foo` to frontmatter |
+| Duplicate `<Tabs>` value | two tabs with the same derived label in one block | fix `value` manually |
+| `<TabItem>` not closed | code fence with blank lines inside tab stops content collection | script tracks fence state |
+| Broken internal links | MkDocs used `/kb/blog/slug` paths | rewrite to `/blog/YYYY/MM/DD/slug` |
+
+#### Script behaviour
+
+- Existing files in destination are **never overwritten** (existing content wins).
+- Skips: `home/index.md`, `home/tags.md`, `index.md`, `docops/index.md`, `sre/sre-book-1/`.

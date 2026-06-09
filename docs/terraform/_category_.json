@@ -1,4 +1,6 @@
 {
-  "label": "terraform",
-  "position": 2
+  "label": "Terraform",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": false
 }
