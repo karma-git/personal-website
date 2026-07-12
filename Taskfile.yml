@@ -1,0 +1,154 @@
+# https://taskfile.dev
+# Install: brew install go-task
+version: '3'
+
+vars:
+  NODE_MIN: "18"
+
+tasks:
+
+  # ──────────────────────────────────────────────
+  # Setup
+  # ──────────────────────────────────────────────
+
+  install:
+    desc: "Install all dependencies (all three sites)"
+    cmds:
+      - pnpm install
+    sources:
+      - sites/*/package.json
+      - pnpm-workspace.yaml
+
+  # ──────────────────────────────────────────────
+  # Dev servers  (localhost ports: landing=3000, tech=3001, self=3002)
+  # ──────────────────────────────────────────────
+
+  dev:landing:
+    desc: "Start landing dev server → http://localhost:3000"
+    dir: sites/landing
+    cmds:
+      - pnpm start
+
+  dev:tech:
+    desc: "Start tech dev server → http://localhost:3001"
+    dir: sites/tech
+    cmds:
+      - pnpm start
+
+  dev:self:
+    desc: "Start self (webtoon) dev server → http://localhost:3002"
+    dir: sites/self
+    cmds:
+      - pnpm start
+
+  # ──────────────────────────────────────────────
+  # Build
+  # ──────────────────────────────────────────────
+
+  build:landing:
+    desc: "Build landing site"
+    dir: sites/landing
+    cmds:
+      - pnpm build
+
+  build:tech:
+    desc: "Build tech site"
+    dir: sites/tech
+    cmds:
+      - pnpm build
+
+  build:self:
+    desc: "Build self site"
+    dir: sites/self
+    cmds:
+      - pnpm build
+
+  build:all:
+    desc: "Build all three sites sequentially"
+    cmds:
+      - task: build:landing
+      - task: build:tech
+      - task: build:self
+
+  # ──────────────────────────────────────────────
+  # Serve built output locally
+  # ──────────────────────────────────────────────
+
+  serve:landing:
+    desc: "Serve built landing → http://localhost:3000"
+    dir: sites/landing
+    cmds:
+      - pnpm serve
+
+  serve:tech:
+    desc: "Serve built tech → http://localhost:3001"
+    dir: sites/tech
+    cmds:
+      - pnpm serve
+
+  serve:self:
+    desc: "Serve built self → http://localhost:3002"
+    dir: sites/self
+    cmds:
+      - pnpm serve
+
+  # ──────────────────────────────────────────────
+  # Type-check
+  # ──────────────────────────────────────────────
+
+  typecheck:
+    desc: "Run TypeScript type-check on all sites"
+    cmds:
+      - pnpm --filter landing typecheck
+      - pnpm --filter tech typecheck
+      - pnpm --filter self typecheck
+
+  # ──────────────────────────────────────────────
+  # Clean
+  # ──────────────────────────────────────────────
+
+  clear:
+    desc: "Clear Docusaurus build cache in all sites"
+    cmds:
+      - pnpm --filter landing clear
+      - pnpm --filter tech clear
+      - pnpm --filter self clear
+
+  clean:
+    desc: "Remove all build artefacts and node_modules"
+    cmds:
+      - rm -rf sites/landing/{build,node_modules,.docusaurus}
+      - rm -rf sites/tech/{build,node_modules,.docusaurus}
+      - rm -rf sites/self/{build,node_modules,.docusaurus}
+      - rm -rf node_modules
+      - echo "All clean. Run 'task install' to reinstall."
+
+  # ──────────────────────────────────────────────
+  # Webtoon helpers (self site)
+  # ──────────────────────────────────────────────
+
+  webtoon:convert:
+    desc: "Convert JPEGs in SRC= dir to WebP in DST= dir (requires cwebp)"
+    summary: |
+      Usage:
+        task webtoon:convert SRC=~/Desktop/my-photos DST=sites/self/static/img/webtoon/my-slug
+    vars:
+      SRC: '{{.SRC}}'
+      DST: '{{.DST}}'
+    cmds:
+      - mkdir -p "{{.DST}}"
+      - |
+        i=1
+        for f in "{{.SRC}}"/*.{jpeg,jpg,JPG,JPEG}; do
+          [ -f "$f" ] && cwebp -q 82 "$f" -o "{{.DST}}/$i.webp" && i=$((i+1))
+        done
+        echo "Converted images to {{.DST}}"
+
+  # ──────────────────────────────────────────────
+  # Default: show available tasks
+  # ──────────────────────────────────────────────
+
+  default:
+    silent: true
+    cmds:
+      - task --list

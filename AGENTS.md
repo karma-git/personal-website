@@ -1,11 +1,15 @@
-# Docusaurus Knowledge Base — Agent Guide
+# andrewhorbach.com — Agent Guide
 
 ## Project Overview
 
-Personal knowledge base of Andrew Horbach (DevOps / Platform / SRE Engineer).
-Built with **Docusaurus 3** on **Node.js 20** using **pnpm 9**.
+Personal site monorepo of Andrew Horbach (DevOps / Platform / SRE Engineer).
+**Three Docusaurus sites** in one pnpm workspace, each deploying to its own domain.
 
-Site is deployed to GitHub Pages: `https://karma-git.github.io/Andrew-Horbach.github.io-Public/`
+| Site | Domain | Description |
+|------|--------|-------------|
+| `sites/landing` | www.andrewhorbach.com | Landing page / about |
+| `sites/tech` | tech.andrewhorbach.com | Tech blog + knowledge base |
+| `sites/self` | self.andrewhorbach.com | Travel webtoon |
 
 ---
 
@@ -14,14 +18,32 @@ Site is deployed to GitHub Pages: `https://karma-git.github.io/Andrew-Horbach.gi
 | Layer         | Technology              |
 |---------------|-------------------------|
 | Framework     | Docusaurus 3.10.x       |
-| Runtime       | Node.js 20 (Alpine)     |
-| Package mgr   | pnpm 9 (via `npm install -g pnpm@9`) |
-| Container     | Docker + docker-compose |
+| Runtime       | Node.js 20              |
+| Package mgr   | pnpm 9 (workspace)      |
+| Task runner   | [Task](https://taskfile.dev) (`brew install go-task`) |
 | Language      | **TypeScript** (`.tsx` for React components) |
-| Styling       | Infima (built-in) + `src/css/custom.css` |
-| Math          | remark-math + rehype-katex (KaTeX) — **enabled** |
-| Diagrams      | @docusaurus/theme-mermaid — **enabled** |
-| Emoji         | remark-emoji — **enabled** (`:rocket:` → 🚀) |
+| Styling       | Infima (built-in) + `src/css/custom.css` per site |
+| Math (tech)   | remark-math + rehype-katex (KaTeX) |
+| Diagrams (tech) | @docusaurus/theme-mermaid |
+| Emoji (tech)  | remark-emoji (`:rocket:` → 🚀) |
+
+---
+
+## Running locally
+
+```bash
+task install       # install all dependencies
+
+task dev:landing   # http://localhost:3000
+task dev:tech      # http://localhost:3001
+task dev:self      # http://localhost:3002
+
+task build:all     # production build all sites
+task typecheck     # TypeScript check
+task clear         # Docusaurus cache clear
+```
+
+See `Taskfile.yml` for the full list.
 
 ---
 
@@ -30,42 +52,40 @@ Site is deployed to GitHub Pages: `https://karma-git.github.io/Andrew-Horbach.gi
 ```
 .
 ├── AGENTS.md                 # This file
-├── Dockerfile
-├── docker-compose.yml
-├── docusaurus.config.js      # Main Docusaurus config (async CJS function, not TS)
-├── sidebars.js
-├── tsconfig.json
-├── package.json
-├── docs/
-│   ├── intro.md
-│   ├── 1-hi.md
-│   ├── reference.mdx         # Docusaurus feature reference — read before writing docs
-│   ├── DevOps/
-│   │   ├── 1-vagrant.mdx
-│   │   ├── 2-gitops-argocd.mdx
-│   │   ├── 4-rust-tools.md
-│   │   ├── 5-open-shift-quick-look.md
-│   │   ├── 6-platform-engineering.md
-│   │   ├── K8s/
-│   │   └── Linux/
-│   ├── observability/
-│   │   ├── sre-book-1/       # 10 chapters of Google SRE Book
-│   │   └── sre-videos/
-│   ├── ProgrammingLanguages/
-│   │   ├── go/
-│   │   └── py/
-│   ├── terraform/
-│   └── deprecated-DocOps/
-├── blog/
-│   ├── authors.yml
-│   ├── 2024-01-01-hello.md
-│   ├── 2021-01-30-aws-ebs-snapshots/   # folder-based post (local images)
-│   ├── 2021-02-01-karma-linux/         # folder-based post (local images)
-│   ├── 2021-02-15-cka-commitment/      # folder-based post (local images)
-│   └── 2022-*.md / 2022-*.mdx          # flat posts
-├── src/
-│   ├── css/custom.css
-│   └── pages/
+├── README.md                 # Human-readable docs
+├── Taskfile.yml              # Task runner (entry point)
+├── pnpm-workspace.yaml       # pnpm workspace definition
+├── package.json              # root scripts
+├── migrate.py                # MkDocs → Docusaurus migration script
+├── .github/
+│   └── workflows/
+│       ├── deploy-landing.yml
+│       ├── deploy-tech.yml
+│       └── deploy-self.yml
+└── sites/
+    ├── landing/              # www.andrewhorbach.com
+    │   ├── docusaurus.config.js
+    │   ├── src/pages/index.tsx
+    │   └── src/css/custom.css
+    ├── tech/                 # tech.andrewhorbach.com
+    │   ├── docusaurus.config.js  # async CJS — do NOT convert to TS
+    │   ├── sidebars.js
+    │   ├── docs/
+    │   │   ├── reference.mdx     # read this before writing docs
+    │   │   ├── kubernetes/
+    │   │   ├── terraform/
+    │   │   ├── platform/
+    │   │   ├── observability/
+    │   │   ├── resources/
+    │   │   └── learning/
+    │   ├── blog/
+    │   └── src/
+    └── self/                 # self.andrewhorbach.com
+        ├── docusaurus.config.js
+        ├── blog/             # one post per trip
+        ├── static/img/webtoon/
+        └── src/components/Webtoon.tsx
+```
 │       ├── index.tsx         # Homepage (TypeScript)
 │       └── index.module.css
 └── static/                   # Static assets
@@ -86,17 +106,46 @@ Site is deployed to GitHub Pages: `https://karma-git.github.io/Andrew-Horbach.gi
 ## Running Locally
 
 ```bash
-# Without Docker
-pnpm start          # → http://localhost:3000
+task install        # first time: install all deps
 
-# With Docker (hot-reload)
-docker-compose up --build   # first run or after package.json changes
-docker-compose up           # subsequent runs
+task dev:landing    # → http://localhost:3000
+task dev:tech       # → http://localhost:3001
+task dev:self       # → http://localhost:3002
 ```
 
-Site available at **http://localhost:8080** (Docker) or **http://localhost:3000** (local).
+Each site has its own `pnpm start` that can also be called directly from `sites/<name>/`.
 
-The volume mount `- .:/home/app` means file changes in `docs/`, `src/`, `blog/` are picked up live by the dev server (hot reload). An anonymous volume `- /home/app/node_modules` protects the container's `node_modules` from being overwritten.
+---
+
+## Content Architecture
+
+### Docs vs Blog — decision rule
+
+| Put in **docs/** | Put in **blog/** |
+|------------------|-----------------|
+| Evergreen reference (cheatsheets, guides) | Temporal / dated context ("I tried X in 2023") |
+| Structured facts you return to | Opinion, narrative, personal story |
+| Notes from books / courses | One-time discoveries or experiments |
+
+### Top-level categories
+
+| Directory | Contents |
+|-----------|----------|
+| `kubernetes/` | k8s, Helm, Argo CD, GitOps |
+| `terraform/` | Terraform guides and cheatsheets |
+| `platform/` | Platform engineering, OpenShift |
+| `observability/` | SRE practices, metrics/alerts/logs/traces, SRE Book |
+| `resources/` | Shell/Python/Go cheatsheets, CLI tools, hacks |
+| `learning/kke/` | KodeKloud Engineer exercises (archive) |
+
+### Tags convention
+
+Use tags for cross-cutting concerns alongside category folders:
+- `cheatsheet` — quick reference pages
+- `deep-dive` — long-form guides
+- `notes` — book / course / video notes
+- `tools` — tool reviews and setups
+- `snippet` — small code examples
 
 ---
 
@@ -190,14 +239,16 @@ Migration script: `migrate.py` (root of repo). Source: `kb-public` repo at `/Use
 
 | Source (MkDocs)         | Destination (Docusaurus)                              |
 |-------------------------|-------------------------------------------------------|
-| `docs/devops/`          | `docs/DevOps/`                                        |
-| `docs/cncf/`            | `docs/CNCF/`                                          |
-| `docs/kke/`             | `docs/KKE/`                                           |
-| `docs/sre/notes/`       | `docs/observability/`                                 |
-| `docs/sre/sre-book-1/`  | skip — already exists in `docs/observability/sre-book-1/` |
-| `docs/docops/`          | `docs/DocOps/`                                        |
-| `docs/blog/`            | `blog/`                                               |
-| `docs/home/`            | `docs/` (только `career.md`)                         |
+| `docs/devops/kubernetes/` | `sites/tech/docs/kubernetes/`                       |
+| `docs/devops/terraform/`  | `sites/tech/docs/terraform/`                        |
+| `docs/devops/helm/`       | `sites/tech/docs/kubernetes/`                       |
+| `docs/devops/` (rest)     | `sites/tech/docs/resources/` or `sites/tech/docs/platform/` |
+| `docs/cncf/ci-cd/argo.md` | `sites/tech/docs/kubernetes/argo-cd.md`             |
+| `docs/kke/`               | `sites/tech/docs/learning/kke/`                     |
+| `docs/sre/notes/`         | `sites/tech/docs/observability/`                    |
+| `docs/sre/sre-book-1/`    | skip — already exists                               |
+| `docs/blog/`              | `sites/tech/blog/`                                  |
+| `docs/home/career.md`     | `sites/tech/docs/career.md`                         |
 
 #### Syntax conversions
 
@@ -232,3 +283,70 @@ import TabItem from '@theme/TabItem';
 
 - Existing files in destination are **never overwritten** (existing content wins).
 - Skips: `home/index.md`, `home/tags.md`, `index.md`, `docops/index.md`, `sre/sre-book-1/`.
+
+---
+
+## sites/self/ — Travel Webtoon Site
+
+Docusaurus site at `sites/self/` → deploys to `self.andrewhorbach.com`.  
+`docs: false`, blog-only, dark background webtoon layout.
+
+### Structure
+
+```
+sites/self/
+  static/img/webtoon/
+    march-26/          # March 2025 panels
+    april-11/          # April 2026 panels (12 images)
+  blog/
+    2025-03-26-march-trip/index.mdx
+    2026-04-11-april-trip/index.mdx
+  src/
+    components/Webtoon.tsx   # renders vertical image strip, max-width 640px
+    pages/index.tsx
+  docusaurus.config.js
+```
+
+### Adding a new day — step-by-step
+
+**1. Convert photos to WebP:**
+```bash
+# Via Taskfile (recommended)
+task webtoon:convert SRC=~/Desktop/my-photos DST=sites/self/static/img/webtoon/<slug>
+
+# Manual
+mkdir -p sites/self/static/img/webtoon/<slug>
+SRC=~/Desktop/my-photos
+DST=sites/self/static/img/webtoon/<slug>
+i=1
+for f in "$SRC"/*.{jpeg,jpg,JPG,JPEG}; do
+  [ -f "$f" ] && cwebp -q 82 "$f" -o "$DST/$i.webp" && i=$((i+1))
+done
+```
+
+**2. Blog post per trip** (`sites/self/blog/<date>-<slug>/index.mdx`):
+```mdx
+---
+title: Turkey, April 2026
+date: 2026-04-11
+tags: [travel, webtoon]
+hide_table_of_contents: false   # enables right-side ToC
+---
+
+import Webtoon from '@site/src/components/Webtoon';
+
+## April 11
+
+<Webtoon folder="/img/webtoon/april-11" images={['1.webp','2.webp']} />
+
+## April 12
+
+<Webtoon folder="/img/webtoon/april-12" images={['1.webp','2.webp']} />
+```
+
+`##` headings → right-side ToC with day anchors. One post per trip (not per day) keeps the webtoon continuous.
+
+**3. Run locally:**
+```bash
+task dev:self   # → http://localhost:3002
+```

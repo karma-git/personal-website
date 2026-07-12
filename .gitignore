@@ -3,6 +3,11 @@
 /build/
 /node_modules/
 
+# self/ sub-site generated files
+self/node_modules/
+self/build/
+self/.docusaurus/
+
 # pnpm
 pnpm-debug.log*
 
