@@ -19,7 +19,7 @@ https://developer.hashicorp.com/terraform/language
 
 С помощью этого файла можно перезаписать атрибут ресурса в других файлах. Это похоже на то, как работает deepmerge в helm-е. Стандартные values.yml из релиза, могут быть перезаписаны параметрами из релиза
 
-Пример deepmerge на python https://karma-git.github.io/kb/devops/helm/local-debug/#merged-values
+Пример deepmerge на python [debug helm chart](../kubernetes/helm-local-debug.md#merged-values)
 
 <details>
   <summary>_override.tf</summary>

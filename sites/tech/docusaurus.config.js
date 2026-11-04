@@ -2,6 +2,9 @@
 
 const { themes: prismThemes } = require('prism-react-renderer');
 
+const gitOrg = 'karma-git';
+const gitRepoName = 'kb-v2';
+
 /** @type {() => Promise<import('@docusaurus/types').Config>} */
 async function createConfig() {
   const remarkMath = (await import('remark-math')).default;
@@ -48,13 +51,13 @@ async function createConfig() {
         ({
           docs: {
             sidebarPath: './sidebars.js',
-            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/blob/master`,
+            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/blob/master/sites/tech/`,
             remarkPlugins: [remarkMath, remarkEmoji],
             rehypePlugins: [rehypeKatex],
           },
           blog: {
             showReadingTime: true,
-            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/blob/master`,
+            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/blob/master/sites/tech/`,
             onUntruncatedBlogPosts: 'ignore',
             remarkPlugins: [remarkMath, remarkEmoji],
             rehypePlugins: [rehypeKatex],

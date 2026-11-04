@@ -1,7 +1,7 @@
 # Docusaurus
 .docusaurus/
-/build/
-/node_modules/
+build/
+node_modules/
 
 # self/ sub-site generated files
 self/node_modules/
