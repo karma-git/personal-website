@@ -46,11 +46,6 @@ const config = {
             position: 'right',
           },
           {
-            href: 'https://self.andrewhorbach.com',
-            label: 'self →',
-            position: 'right',
-          },
-          {
             href: 'https://github.com/karma-git',
             label: 'GitHub',
             position: 'right',

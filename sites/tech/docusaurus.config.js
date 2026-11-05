@@ -7,8 +7,6 @@ const gitRepoName = 'kb-v2';
 
 /** @type {() => Promise<import('@docusaurus/types').Config>} */
 async function createConfig() {
-  const remarkMath = (await import('remark-math')).default;
-  const rehypeKatex = (await import('rehype-katex')).default;
   const remarkEmoji = (await import('remark-emoji')).default;
 
   /** @type {import('@docusaurus/types').Config} */
@@ -35,15 +33,6 @@ async function createConfig() {
       locales: ['en', 'ru'],
     },
 
-    stylesheets: [
-      {
-        href: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
-        type: 'text/css',
-        integrity: 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5',
-        crossorigin: 'anonymous',
-      },
-    ],
-
     presets: [
       [
         'classic',
@@ -52,15 +41,13 @@ async function createConfig() {
           docs: {
             sidebarPath: './sidebars.js',
             editUrl: `https://github.com/${gitOrg}/${gitRepoName}/blob/master/sites/tech/`,
-            remarkPlugins: [remarkMath, remarkEmoji],
-            rehypePlugins: [rehypeKatex],
+            remarkPlugins: [remarkEmoji],
           },
           blog: {
             showReadingTime: true,
             editUrl: `https://github.com/${gitOrg}/${gitRepoName}/blob/master/sites/tech/`,
             onUntruncatedBlogPosts: 'ignore',
-            remarkPlugins: [remarkMath, remarkEmoji],
-            rehypePlugins: [rehypeKatex],
+            remarkPlugins: [remarkEmoji],
           },
           theme: {
             customCss: './src/css/custom.css',

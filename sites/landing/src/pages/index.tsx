@@ -17,12 +17,6 @@ const SITES: SiteCard[] = [
     desc: 'DevOps, Kubernetes, Platform Engineering, SRE notes & blog',
     href: 'https://tech.andrewhorbach.com',
   },
-  {
-    label: 'self',
-    title: 'self.andrewhorbach.com',
-    desc: 'Travel webtoon, personal stories',
-    href: 'https://self.andrewhorbach.com',
-  },
 ];
 
 const SOCIALS = [
