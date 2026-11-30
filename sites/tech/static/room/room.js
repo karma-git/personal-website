@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {notebooks} from './notebooks.js';
 import {setupAudio} from './sound.js';
 
 const canvas=document.querySelector('canvas'), status=document.querySelector('#status');
@@ -87,6 +88,8 @@ function buildRoom() {
   const nas=group(top,-1.85,.39,-.07);box(nas,0,0,0,.63,.64,.65,ink);
   for(let i=0;i<4;i++){box(nas,-.224+i*.148,0,.337,.118,.51,.025,steel);box(nas,-.224+i*.148,.175,.352,.043,.018,.012,'#8de597');}
   target(nas,go('/docs/intro'),'NAS · Knowledge base');
+  const books=group(top,-1.80,.09,.55,-.08);
+  const reader=notebooks({parent:books,box,group,target,camera,render});
   // Low media console and freestanding television.
   const media=group(scene,1.23,0,-2.64);
   for(const x of [-1.72,1.72])box(media,x,.24,0,.16,.42,.66,ink);
@@ -94,7 +97,21 @@ function buildRoom() {
   for(const x of [-1.95,-.50,.62,1.95])box(media,x,.60,0,.10,.46,.91,wood);
   for(let i=0;i<8;i++)box(media,-1.76+i*.13,.60,.16,.09,.31,.48,[cream,ink,red][i%3]);
   const tv=group(media,-.30,1.99,0);box(tv,0,0,0,2.69,1.55,.14,ink);
-  label(tv,0,.008,.075,2.55,1.38,(c,w,h)=>{paint('#272944','#f9d5bd',['AFTER','HOURS'])(c,w,h);for(let i=0;i<h;i+=5){c.fillStyle='rgba(0,0,0,.19)';c.fillRect(0,i,w,2);}});
+  const screenOff=label(tv,0,.008,.075,2.55,1.38,paint('#161a20','#716d6c',['STANDBY']));
+  const screenOn=label(tv,0,.008,.076,2.55,1.38,paint('#293641','#c3f4c9',['CHANNEL SELECT','01   YOUTUBE','02   TWITCH']));
+  screenOn.visible=false;
+  const dialog=document.querySelector('#television');
+  function setPower(on) {
+    screenOff.visible=!on;
+    screenOn.visible=on;
+    render();
+  }
+  function showChannels() {
+    setPower(true);
+    dialog.showModal();
+  }
+  document.querySelector('#channels').onclick=showChannels;
+  document.querySelector('#power-off').onclick=()=>{setPower(false);dialog.close();};
   for(const x of [-.85,.85])box(media,x,1.07,0,.13,.30,.23,ink);
   const ps=group(media,1.43,1.39,.06);box(ps,0,0,0,.19,.88,.40,ink);
   for(const sign of [-1,1])box(ps,sign*.107,.02,0,.055,.94,.46,'#dedeca').rotation.z=-sign*.05;
@@ -121,7 +138,7 @@ function buildRoom() {
   box(photo,-.08,.24,-.02,.23,.12,.20,steel);
   const lens=cyl(photo,.04,-.01,.22,.15,.27,steel);lens.rotation.x=Math.PI/2;
   const glass=cyl(photo,.04,-.01,.36,.115,.018,'#263f48');glass.rotation.x=Math.PI/2;
-  target(table,go('/travel'),'Camera · Photo journal');
+  target(photo,go('/travel'),'Camera · Photo journal');
   const rug=label(scene,.1,.055,.80,3.8,2.35,check);rug.rotation.x=-Math.PI/2;rug.rotation.z=.06;
   // Drum stool with chrome legs in front of the laptops.
   const stool=group(scene,-1.76,0,.42);cyl(stool,0,.80,0,.46,.16,ink);
@@ -134,16 +151,16 @@ function buildRoom() {
   function render(){
     const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/Math.max(1,h);
     if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())) renderer.setSize(w,h,false);
-    const view=Math.max(10.9,14/aspect);
+    const view=Math.max(10.9,14/aspect)/(1+.65*reader.progress);
     Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:.1,far:90});camera.updateProjectionMatrix();
     camera.position.set(20*Math.sin(angle)*Math.cos(pitch),1.85+20*Math.sin(pitch),20*Math.cos(angle)*Math.cos(pitch));
-    camera.lookAt(0,1.85,0);renderer.render(scene,camera);
+    camera.lookAt(0,1.85,0);reader.pose();renderer.render(scene,camera);
   }
   const ray=new T.Raycaster();
   function hit(e){const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
     let obj=ray.intersectObjects(clickTargets,true)[0]?.object;while(obj&&!obj.userData.action)obj=obj.parent;return obj?.userData;}
-  canvas.onpointerdown=e=>{pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
+  canvas.onpointerdown=e=>{if(reader.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(reader.active)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.moved ||= Math.hypot(dx,dy)>5;
     angle=T.MathUtils.clamp(pointer.angle-dx*.006,.08,1.46);pitch=T.MathUtils.clamp(pointer.pitch+dy*.004,.24,.94);status.textContent='';render();};
   canvas.onpointerup=e=>{if(pointer&&!pointer.moved)hit(e)?.action();pointer=null;};
@@ -153,6 +170,8 @@ function buildRoom() {
   let liftFrame=0;
   document.querySelector('#lift').onclick=e=>{desiredHeight=desiredHeight===1.55?2.12:1.55;e.target.textContent=desiredHeight>2?'Lower desk ↓':'Raise desk ↑';
     cancelAnimationFrame(liftFrame);function step(){top.position.y+=(desiredHeight-top.position.y)*.16;render();if(Math.abs(desiredHeight-top.position.y)>.005)liftFrame=requestAnimationFrame(step);}step();};
-  target(tv,()=>document.querySelector('#sound').click(),'TV · Toggle soundtrack');
+  target(tv,showChannels,'TV · Channel select');
+  target(ps,showChannels,'PlayStation · Power on TV');
+  target(pad,showChannels,'Controller · Channel select');
   new ResizeObserver(render).observe(canvas);render();
 }

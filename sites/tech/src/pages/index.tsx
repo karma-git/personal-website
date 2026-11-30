@@ -19,7 +19,7 @@ export default function Home() {
       <main className="container margin-vert--xl">
         <h1>Andrew Horbach</h1>
         <p>Platform engineering, SRE and illustrated travel journals.</p>
-        <p><Link to="/tech">Engineering notes</Link> · <Link to="/docs/career">My career in engineering</Link></p>
+        <p><Link to="/tech">Engineering notes</Link> · <Link to="/cv">CV and work experience</Link></p>
         <p><Link to="/travel">Travel comics</Link> · <Link to="/travel/april-11">April 11</Link></p>
         <Link to="/">Enter the room →</Link>
       </main>
