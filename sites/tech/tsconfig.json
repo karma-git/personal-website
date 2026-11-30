@@ -1,6 +1,13 @@
 {
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
-    "baseUrl": "."
-  }
+    "baseUrl": ".",
+    "types": [
+      "@docusaurus/module-type-aliases"
+    ]
+  },
+  "include": [
+    "src",
+    "*.js"
+  ]
 }

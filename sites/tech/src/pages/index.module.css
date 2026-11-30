@@ -39,15 +39,8 @@
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 
-.card:hover {
-  border-color: var(--ifm-color-primary);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
-}
-
-.cardEmoji {
-  font-size: 2.5rem;
-  margin-bottom: 0.75rem;
+.featured {
+  margin-top: 1.25rem;
 }
 
 .cardTitle {

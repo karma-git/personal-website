@@ -1,45 +1,27 @@
-import type { ReactNode } from 'react';
+import React from 'react';
+import {useLocation} from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
-import styles from './index.module.css';
+import Head from '@docusaurus/Head';
 
-interface SiteCardProps {
-  title: string;
-  description: string;
-  url: string;
-  emoji: string;
-}
-
-function SiteCard({ title, description, url, emoji }: SiteCardProps): ReactNode {
-  return (
-    <Link to={url} className={styles.card}>
-      <div className={styles.cardEmoji}>{emoji}</div>
-      <h2 className={styles.cardTitle}>{title}</h2>
-      <p className={styles.cardDescription}>{description}</p>
-    </Link>
+export default function Home() {
+  const reading = new URLSearchParams(useLocation().search).get('reading') === '1';
+  const room = useBaseUrl('/room/index.html');
+  if (!reading) return (
+    <>
+      <Head children={<title>After hours · Andrew Horbach</title>} />
+      <iframe title="Andrew’s interactive room" src={room} style={{display:'block',width:'100%',height:'100dvh',border:0}} />
+    </>
   );
-}
-
-export default function Home(): ReactNode {
   return (
-    <Layout title="Andrew Horbach" description="DevOps Engineer & Traveler">
-      <main className={styles.main}>
-        <h1 className={styles.heading}>Andrew Horbach</h1>
-        <p className={styles.subheading}>Pick a corner of my world</p>
-        <div className={styles.grid}>
-          <SiteCard
-            emoji="⚙️"
-            title="tech"
-            description="DevOps, Platform Engineering, SRE — notes, guides, deep dives"
-            url="https://tech.andrewhorbach.com"
-          />
-          <SiteCard
-            emoji="🌍"
-            title="self"
-            description="Travel, life, stories — the human side"
-            url="https://self.andrewhorbach.com"
-          />
-        </div>
+    <Layout title="Andrew Horbach" description="Engineering notes and illustrated travel journals">
+      <main className="container margin-vert--xl">
+        <h1>Andrew Horbach</h1>
+        <p>Platform engineering, SRE and illustrated travel journals.</p>
+        <p><Link to="/tech">Engineering notes</Link> · <Link to="/docs/career">My career in engineering</Link></p>
+        <p><Link to="/travel">Travel comics</Link> · <Link to="/travel/april-11">April 11</Link></p>
+        <Link to="/">Enter the room →</Link>
       </main>
     </Layout>
   );
