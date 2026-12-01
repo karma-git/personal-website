@@ -48,6 +48,7 @@ async function createConfig() {
         id: 'travel',
         path: 'travel',
         routeBasePath: 'travel',
+        blogListComponent: '@site/src/components/TravelShelf',
         blogTitle: 'Travel comics',
         blogDescription: 'Travel journals in illustrated panels.',
         blogSidebarCount: 0,
@@ -92,6 +93,7 @@ async function createConfig() {
           },
           items: [
             { to: '/tech', label: 'Tech', position: 'left' },
+            { to: '/cv', label: 'CV', position: 'left' },
             { to: '/travel', label: 'Travel comics', position: 'left' },
             {
               href: `https://github.com/${gitOrg}/${gitRepoName}`,

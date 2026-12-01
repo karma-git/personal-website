@@ -16,12 +16,17 @@ export default function Home() {
   );
   return (
     <Layout title="Andrew Horbach" description="Engineering notes and illustrated travel journals">
-      <main className="container margin-vert--xl">
-        <h1>Andrew Horbach</h1>
-        <p>Platform engineering, SRE and illustrated travel journals.</p>
-        <p><Link to="/tech">Engineering notes</Link> · <Link to="/cv">CV and work experience</Link></p>
-        <p><Link to="/travel">Travel comics</Link> · <Link to="/travel/april-11">April 11</Link></p>
-        <Link to="/">Enter the room →</Link>
+      <main className="folio">
+        <header className="cover"><div><h1>Andrew<br/><em>Horbach.</em></h1>
+          <p>Platform engineering, SRE and illustrated travel journals.</p>
+          <Link className="ink-button" to="/">Enter the room →</Link></div>
+          <Link className="print" to="/" aria-label="Enter the interactive room"><img src="/img/editorial/room.webp" alt="My after-hours room, with the workbench and snowboard"/></Link>
+        </header>
+        <section className="contents"><h2>On the shelves</h2><div>
+          <Link to="/tech">Engineering notes <span>Knowledge base &amp; blog</span></Link>
+          <Link to="/travel">Travel comics <span>Illustrated journals</span></Link>
+          <Link to="/cv">Work experience <span>CV</span></Link>
+        </div></section>
       </main>
     </Layout>
   );
