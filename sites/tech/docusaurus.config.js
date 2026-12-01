@@ -1,6 +1,8 @@
 // @ts-check
 
 const { themes: prismThemes } = require('prism-react-renderer');
+const gitOrg = 'karma-git';
+const gitRepoName = 'kb-v2';
 
 /** @type {() => Promise<import('@docusaurus/types').Config>} */
 async function createConfig() {
@@ -14,11 +16,11 @@ async function createConfig() {
     tagline: 'An inspired DevOps | Platform | SRE Engineer',
     favicon: 'img/favicon.ico',
 
-    url: 'https://tech.andrewhorbach.com',
+    url: 'https://www.andrewhorbach.com',
     baseUrl: '/',
 
     organizationName: 'karma-git',
-    projectName: 'tech.andrewhorbach.com',
+    projectName: 'kb-v2',
 
     onBrokenLinks: 'throw',
     onBrokenAnchors: 'warn',
@@ -41,6 +43,20 @@ async function createConfig() {
       },
     ],
 
+    plugins: [
+      [require.resolve('@docusaurus/plugin-content-blog', { paths: [require.resolve('@docusaurus/preset-classic')] }), {
+        id: 'travel',
+        path: 'travel',
+        routeBasePath: 'travel',
+        blogListComponent: '@site/src/components/TravelShelf',
+        blogTitle: 'Travel comics',
+        blogDescription: 'Travel journals in illustrated panels.',
+        blogSidebarCount: 0,
+        showReadingTime: false,
+        feedOptions: { type: null },
+      }],
+    ],
+
     presets: [
       [
         'classic',
@@ -48,13 +64,13 @@ async function createConfig() {
         ({
           docs: {
             sidebarPath: './sidebars.js',
-            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/blob/master`,
+            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/edit/master/sites/tech/`,
             remarkPlugins: [remarkMath, remarkEmoji],
             rehypePlugins: [rehypeKatex],
           },
           blog: {
             showReadingTime: true,
-            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/blob/master`,
+            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/edit/master/sites/tech/`,
             onUntruncatedBlogPosts: 'ignore',
             remarkPlugins: [remarkMath, remarkEmoji],
             rehypePlugins: [rehypeKatex],
@@ -70,19 +86,15 @@ async function createConfig() {
       /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
       ({
         navbar: {
-          title: 'home 🏠',
+          title: 'Andrew Horbach',
           logo: {
-            alt: 'Logo',
+            alt: '',
             src: 'img/logo.svg',
           },
           items: [
-            {
-              type: 'docSidebar',
-              sidebarId: 'tutorialSidebar',
-              position: 'left',
-              label: 'Docs',
-            },
-            { to: '/blog', label: 'Blog', position: 'left' },
+            { to: '/tech', label: 'Tech', position: 'left' },
+            { to: '/cv', label: 'CV', position: 'left' },
+            { to: '/travel', label: 'Travel comics', position: 'left' },
             {
               href: `https://github.com/${gitOrg}/${gitRepoName}`,
               label: 'GitHub',

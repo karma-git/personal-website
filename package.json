@@ -4,15 +4,10 @@
   "private": true,
   "packageManager": "pnpm@9.0.0",
   "scripts": {
-    "start:landing": "pnpm --filter landing start",
-    "start:tech": "pnpm --filter tech start",
-    "start:self": "pnpm --filter self start",
-    "build:landing": "pnpm --filter landing build",
-    "build:tech": "pnpm --filter tech build",
-    "build:self": "pnpm --filter self build",
-    "build:all": "pnpm --filter landing build && pnpm --filter tech build && pnpm --filter self build",
-    "clear:all": "pnpm --filter landing clear && pnpm --filter tech clear && pnpm --filter self clear",
-    "typecheck:all": "pnpm --filter landing typecheck && pnpm --filter tech typecheck && pnpm --filter self typecheck"
+    "start": "pnpm --filter tech start",
+    "build": "pnpm --filter tech build",
+    "serve": "pnpm --filter tech serve",
+    "typecheck": "pnpm --filter tech typecheck"
   },
   "engines": {
     "node": ">=18.0"
