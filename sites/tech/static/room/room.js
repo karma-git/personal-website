@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {devices} from './devices.js';
 import {notebooks} from './notebooks.js';
 import {setupAudio} from './sound.js';
 
@@ -98,20 +99,7 @@ function buildRoom() {
   for(let i=0;i<8;i++)box(media,-1.76+i*.13,.60,.16,.09,.31,.48,[cream,ink,red][i%3]);
   const tv=group(media,-.30,1.99,0);box(tv,0,0,0,2.69,1.55,.14,ink);
   const screenOff=label(tv,0,.008,.075,2.55,1.38,paint('#161a20','#716d6c',['STANDBY']));
-  const screenOn=label(tv,0,.008,.076,2.55,1.38,paint('#293641','#c3f4c9',['CHANNEL SELECT','01   YOUTUBE','02   TWITCH']));
-  screenOn.visible=false;
-  const dialog=document.querySelector('#television');
-  function setPower(on) {
-    screenOff.visible=!on;
-    screenOn.visible=on;
-    render();
-  }
-  function showChannels() {
-    setPower(true);
-    dialog.showModal();
-  }
-  document.querySelector('#channels').onclick=showChannels;
-  document.querySelector('#power-off').onclick=()=>{setPower(false);dialog.close();};
+  const showChannels=()=>viewer.open('tv');
   for(const x of [-.85,.85])box(media,x,1.07,0,.13,.30,.23,ink);
   const ps=group(media,1.43,1.39,.06);box(ps,0,0,0,.19,.88,.40,ink);
   for(const sign of [-1,1])box(ps,sign*.107,.02,0,.055,.94,.46,'#dedeca').rotation.z=-sign*.05;
@@ -127,8 +115,9 @@ function buildRoom() {
     for(const k of [-1,1]){box(g,0,k*length*.28,.14,width*.57,.13,.11,ink);
       if(!snow)for(const j of [-1,1])box(g,j*width*.35,k*length*.28,.20,.10,.15,.14,cream);
       else box(g,0,k*length*.28,.23,width*.36,.24,.13,steel).rotation.z=k*.22;}
+    return g;
   }
-  board(3.12,2.95,2.0,.48,-.17,false);board(4.10,2.7,3.50,.56,-.14,true);
+  board(3.12,2.95,2.0,.48,-.17,false);const snowboard=board(4.10,2.7,3.50,.56,-.14,true);
   // Camera on a small side table in the foreground.
   const table=group(scene,2.58,0,1.65,-.22);
   for(const x of [-.55,.55])for(const z of [-.36,.36])box(table,x,.42,z,.09,.84,.09,ink);
@@ -138,7 +127,14 @@ function buildRoom() {
   box(photo,-.08,.24,-.02,.23,.12,.20,steel);
   const lens=cyl(photo,.04,-.01,.22,.15,.27,steel);lens.rotation.x=Math.PI/2;
   const glass=cyl(photo,.04,-.01,.36,.115,.018,'#263f48');glass.rotation.x=Math.PI/2;
-  target(photo,go('/travel'),'Camera · Photo journal');
+  const lcd=box(photo,-.05,-.015,-.165,.51,.29,.012,'#171d20');
+  cyl(photo,.22,.21,.03,.045,.045,steel);
+  const dial=cyl(photo,.273,-.022,-.175,.041,.018,steel);dial.rotation.x=Math.PI/2;
+  for(const x of [.22,.30])box(photo,x,.066,-.174,.047,.021,.014,steel);
+  for(let i=0;i<5;i++)box(photo,.28,-.091-i*.012,-.167,.081,.004,.012,ink);
+  const viewer=devices({camera,render,canvas,tvScreen:screenOff,photo,lcd,snowboard});
+  target(photo,()=>viewer.open('photo'),'Camera · Browse pictures');
+  target(snowboard,()=>viewer.open('snow'),'Snowboard · Watch clip');
   const rug=label(scene,.1,.055,.80,3.8,2.35,check);rug.rotation.x=-Math.PI/2;rug.rotation.z=.06;
   // Drum stool with chrome legs in front of the laptops.
   const stool=group(scene,-1.76,0,.42);cyl(stool,0,.80,0,.46,.16,ink);
@@ -154,13 +150,13 @@ function buildRoom() {
     const view=Math.max(10.9,14/aspect)/(1+.65*reader.progress);
     Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:.1,far:90});camera.updateProjectionMatrix();
     camera.position.set(20*Math.sin(angle)*Math.cos(pitch),1.85+20*Math.sin(pitch),20*Math.cos(angle)*Math.cos(pitch));
-    camera.lookAt(0,1.85,0);reader.pose();renderer.render(scene,camera);
+    camera.lookAt(0,1.85,0);viewer.pose(aspect,view);reader.pose();renderer.render(scene,camera);viewer.align();
   }
   const ray=new T.Raycaster();
   function hit(e){const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
     let obj=ray.intersectObjects(clickTargets,true)[0]?.object;while(obj&&!obj.userData.action)obj=obj.parent;return obj?.userData;}
-  canvas.onpointerdown=e=>{if(reader.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(reader.active)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
+  canvas.onpointerdown=e=>{if(reader.active||viewer.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(reader.active||viewer.active)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.moved ||= Math.hypot(dx,dy)>5;
     angle=T.MathUtils.clamp(pointer.angle-dx*.006,.08,1.46);pitch=T.MathUtils.clamp(pointer.pitch+dy*.004,.24,.94);status.textContent='';render();};
   canvas.onpointerup=e=>{if(pointer&&!pointer.moved)hit(e)?.action();pointer=null;};
