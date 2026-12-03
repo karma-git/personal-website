@@ -3,7 +3,7 @@ title: "Platform Engineering"
 tags:
   - terraform
   - kubernetes
-date: 2022-11-23
+date: 2022-10-22
 ---
 
 # Platform Engineering

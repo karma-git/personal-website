@@ -1,5 +1,6 @@
 ---
 title: AWS Free Tier и Packer Tutorial
+date: 2022-01-30
 description: Используете AWS Free Tier? Настроили Billing Alarms?
 slug: aws-ebs-snapshot
 authors: [a.horbach]

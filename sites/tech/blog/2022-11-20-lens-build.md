@@ -1,5 +1,6 @@
 ---
 title: Lens - build from source
+date: 2022-11-20
 description: Notion Fast Start
 slug: lens-build
 authors: [a.horbach]

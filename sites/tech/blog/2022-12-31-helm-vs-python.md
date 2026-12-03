@@ -1,5 +1,6 @@
 ---
 title: Helm vs Python validation
+date: 2022-12-31
 description: Я ненавижу helm
 slug: helm-vs-python
 authors: [a.horbach]

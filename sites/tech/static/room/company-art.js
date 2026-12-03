@@ -1,0 +1,50 @@
+export const companyArt = {
+  Exness: {
+    color: '#ffde02',
+    website: 'https://www.exness.com/',
+    industry: 'Fintech · Online trading',
+    lines: [
+      '##### #   # #   # ##### ##### #####',
+      '#      # #  ##  # #     #     #',
+      '####    #   # # # ####  ##### #####',
+      '#      # #  #  ## #         #     #',
+      '##### #   # #   # ##### ##### #####',
+    ],
+  },
+  Nexters: {
+    color: '#f2a6ff',
+    website: 'https://www.nexters.com/',
+    industry: 'Game studio · Mobile games',
+    lines: [
+      '#   # ##### #   # ##### ##### ####  #####',
+      '##  # #      # #    #   #     #   # #',
+      '# # # ####    #     #   ####  ####  #####',
+      '#  ## #      # #    #   #     #  #      #',
+      '#   # ##### #   #   #   ##### #   # #####',
+    ],
+  },
+  Gcore: {
+    color: '#ffad83',
+    website: 'https://gcore.com/',
+    industry: 'Cloud & edge infrastructure',
+    lines: [
+      ' ####  ####  ###  ####  #####',
+      '#     #     #   # #   # #',
+      '#  ## #     #   # ####  ####',
+      '#   # #     #   # #  #  #',
+      ' ###   ####  ###  #   # #####',
+    ],
+  },
+  'OZ.by': {
+    color: '#9ae9d2',
+    website: 'https://oz.by/',
+    industry: 'Retail · E-commerce',
+    lines: [
+      ' ###  #####',
+      '#   #    #',
+      '#   #   #',
+      '#   #  #',
+      ' ###  ##### .by',
+    ],
+  },
+};

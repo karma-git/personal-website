@@ -44,16 +44,25 @@ async function createConfig() {
     ],
 
     plugins: [
-      [require.resolve('@docusaurus/plugin-content-blog', { paths: [require.resolve('@docusaurus/preset-classic')] }), {
-        id: 'travel',
-        path: 'travel',
-        routeBasePath: 'travel',
-        blogListComponent: '@site/src/components/TravelShelf',
-        blogTitle: 'Travel comics',
-        blogDescription: 'Travel journals in illustrated panels.',
-        blogSidebarCount: 0,
-        showReadingTime: false,
-        feedOptions: { type: null },
+      require.resolve('./retired-articles-plugin'),
+      ['@docusaurus/plugin-client-redirects', {
+        redirects: [
+          { from: '/tech', to: '/blog' },
+          { from: '/blog/2022/11/23/pl-engineering', to: '/blog/2022/10/22/pl-engineering' },
+          { from: '/kb/blog/2022-11-23-pl-engineering', to: '/blog/2022/10/22/pl-engineering' },
+          { from: '/docs/platform/platform-engineering', to: '/blog/2022/10/22/pl-engineering' },
+          { from: '/Andrew-Horbach.github.io-Public/docs/DevOps/platform-engineering', to: '/blog/2022/10/22/pl-engineering' },
+          { from: '/Andrew-Horbach.github.io-Public/blog/aws-ebs-snapshot', to: '/blog/aws-ebs-snapshot' },
+          { from: '/Andrew-Horbach.github.io-Public/blog/helm-vs-python', to: '/blog/helm-vs-python' },
+          { from: '/Andrew-Horbach.github.io-Public/blog/kubed-cross-sync', to: '/blog/kubed-cross-sync' },
+          { from: '/Andrew-Horbach.github.io-Public/blog/terraformer', to: '/blog/terraformer' },
+          { from: '/Andrew-Horbach.github.io-Public/blog/vagrant-karma-linux', to: '/blog/vagrant-karma-linux' },
+          { from: '/kb/blog/2023-01-13-irsa', to: '/blog/2023/01/13/irsa' },
+          { from: '/kb/blog/2023-02-26-ansible-provisioner', to: '/blog/2023/02/26/ansible-provisioner' },
+          { from: '/kb/blog/2023-03-28-xonsh', to: '/blog/2023/03/28/xonsh' },
+          { from: '/kb/blog/2023-06-24-ansible-pull-localhost', to: '/blog/2023/06/24/ansible-pull-localhost' },
+          { from: '/kb/blog/2023-07-08-async-k8s-client', to: '/blog/2023/07/08/async-k8s-client' },
+        ],
       }],
     ],
 
@@ -62,13 +71,9 @@ async function createConfig() {
         'classic',
         /** @type {import('@docusaurus/preset-classic').Options} */
         ({
-          docs: {
-            sidebarPath: './sidebars.js',
-            editUrl: `https://github.com/${gitOrg}/${gitRepoName}/edit/master/sites/tech/`,
-            remarkPlugins: [remarkMath, remarkEmoji],
-            rehypePlugins: [rehypeKatex],
-          },
+          docs: false,
           blog: {
+            blogTitle: 'Tech Blog',
             showReadingTime: true,
             editUrl: `https://github.com/${gitOrg}/${gitRepoName}/edit/master/sites/tech/`,
             onUntruncatedBlogPosts: 'ignore',
@@ -92,14 +97,8 @@ async function createConfig() {
             src: 'img/logo.svg',
           },
           items: [
-            { to: '/tech', label: 'Tech', position: 'left' },
+            { to: '/blog', label: 'Tech Blog', position: 'left' },
             { to: '/cv', label: 'CV', position: 'left' },
-            { to: '/travel', label: 'Travel comics', position: 'left' },
-            {
-              href: `https://github.com/${gitOrg}/${gitRepoName}`,
-              label: 'GitHub',
-              position: 'right',
-            },
           ],
         },
         footer: {
