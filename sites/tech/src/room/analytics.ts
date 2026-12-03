@@ -7,6 +7,7 @@ export function trackRoomEvent(event: RoomEvent) {
     ...event,
     locale: location.pathname.startsWith('/ru/') ? 'ru' : 'en',
   });
+  // The endpoint accepts events even when the optional analytics binding is absent.
   void fetch('/api/events?' + params, {
     method: 'POST',
     credentials: 'omit',
