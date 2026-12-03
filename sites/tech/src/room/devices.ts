@@ -1,3 +1,4 @@
+import {mediaBase} from './media.js';
 import type {Object3D, OrthographicCamera} from 'three';
 import {trackRoomEvent} from './analytics.js';
 import {requireElement} from './dom.js';
@@ -18,7 +19,7 @@ const channels=[
   ['YouTube Gaming','https://www.youtube.com/@karma-gg-gaming/videos'],
   ['Twitch','https://www.twitch.tv/karma_k8s'],
 ];
-const clipBase='https://s3.ht26.andrewhorbach.com/public/personal-website/clips/';
+const clipBase=mediaBase+'clips/';
 const clips={
   snow:{
     id:'mcYNyHXevnM',start:140,

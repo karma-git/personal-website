@@ -44,7 +44,7 @@ test('the room counts actions and only the first actual clip play', async ({page
     events.push([params.get('event'), params.get('locale'), params.get('clip')].filter(Boolean).join(':'));
     await route.fulfill({status: 204});
   });
-  await page.route('https://s3.ht26.andrewhorbach.com/**', route => route.abort());
+  await page.route('https://media.andrewhorbach.com/**', route => route.abort());
   await page.goto('/ru/');
   const room = page.frameLocator('iframe[title="Andrew’s interactive room"]');
   const canvas = room.locator('canvas');
