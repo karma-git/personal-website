@@ -1,9 +1,109 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Andrew's room</title><link rel="stylesheet" href="room.css"></head><body>
-<header><div class="brand"><i></i> Andrew Horbach</div><nav><button id="sound" aria-pressed="false">♫ Sound off</button><a href="/?reading=1" target="_top">Reading view ↗</a></nav></header>
-<main><div class="intro"><small>DEVOPS / SRE</small><h1>After hours<span>.</span></h1></div><canvas aria-label="Interactive model of Andrew’s room. Drag to rotate. Navigation links are below."></canvas><div id="status" role="status"></div><nav id="book-controls" aria-label="Work notebooks" hidden><button id="book-prev" aria-label="Previous company">←</button><button id="book-zoom">Zoom in</button><button id="book-close">Put book back</button><button id="book-next" aria-label="Next company">→</button><span id="book-summary" role="status" class="sr-only"></span></nav><div id="device-screen" hidden>
+<header><div class="brand"><i></i> Andrew Horbach</div><nav><button id="sound" aria-controls="music-mini" aria-pressed="false">♫ Sound off</button><a href="../?reading=1" target="_top">Reading view ↗</a><details id="room-map">
+  <summary>Room map</summary>
+  <div class="room-map-items">
+    <button id="map-ipod" type="button">iPod <small>Music</small></button>
+    <button id="map-macbook" type="button">MacBook <small>CV</small></button>
+    <button id="map-razer" type="button">Razer <small>Tech Blog</small></button>
+    <button id="map-nisya" type="button">Nisya <small>Left perch</small></button>
+    <button id="map-mars" type="button">Mars <small>Right perch</small></button>
+    <button id="map-pinboard" type="button">Pinboard</button>
+    <button id="map-tv" type="button">TV &amp; PlayStation</button>
+    <button id="map-snow" type="button">Snowboard</button>
+    <button id="map-skate" type="button">Skateboard</button>
+    <button id="map-desk" type="button">Adjust desk height</button>
+    <button id="map-reset" type="button">Reset view</button>
+  </div>
+</details></nav></header>
+<main><div class="intro"><small>DEVOPS / SRE</small><h1>After hours<span>.</span></h1></div><canvas tabindex="0" aria-keyshortcuts="D C B M" aria-label="Interactive model of Andrew’s room. Drag to rotate. Press D to adjust the desk, C for the MacBook CV, B for the Razer Tech Blog, or M for the music player."></canvas><div id="status" role="status"></div><div id="device-screen" hidden>
 <a id="broadcast" target="_blank" rel="noopener noreferrer"><i class="sun"></i><i class="terrain"></i><small></small><strong></strong><span>Open channel ↗</span></a>
-<div id="lcd"><img alt=""><span></span></div></div>
+</div>
 <div id="phone" hidden><div id="player"></div></div>
-<nav id="device-controls" aria-label="Device controls" hidden><button id="prev" aria-label="Previous">←</button><button id="exit-device">Back to room</button><button id="next" aria-label="Next">→</button><a id="device-link"></a><span id="device-state" class="sr-only" aria-live="polite"></span></nav></main>
-<footer><span class="hint">↔ Drag to rotate</span><nav><a href="/tech" target="_top">Workbench ↗</a><button id="photos">Camera</button><button id="snow">Snowboard</button><button id="channels">PlayStation</button><button id="open-book">CV notebooks</button><button id="lift">Raise desk ↑</button><button id="reset">Reset view</button></nav></footer>
+<nav id="device-controls" aria-label="Device controls" hidden><button id="prev" aria-label="Previous">←</button><button id="exit-device">Back to room</button><button id="next" aria-label="Next">→</button><a id="device-link"></a><span id="device-state" class="sr-only" aria-live="polite"></span></nav>
+<div id="pinboard-controls" hidden>
+  <button id="leave-pinboard" type="button">← Back to room <kbd>Esc</kbd></button>
+  <nav id="pinboard-links" aria-label="Social profiles"></nav>
+</div>
+<section id="cat-controls" aria-labelledby="cat-title" hidden>
+  <h2 id="cat-title"></h2>
+  <p id="cat-status" role="status"></p>
+  <div class="cat-buttons">
+    <button id="leave-cat" type="button">← Back to room <kbd>Esc</kbd></button>
+    <button id="pet-cat" type="button">Pet softly</button>
+  </div>
+  <span class="cat-heart" aria-hidden="true">♥</span>
+</section>
+<section id="music-mini" aria-label="iPod mini-player" hidden>
+  <button id="music-mini-open" type="button" aria-controls="music-player">
+    <span class="music-mini-icon" aria-hidden="true">♫</span>
+    <span class="music-mini-label"><strong id="music-mini-track"></strong><small id="music-mini-state">iPod</small></span>
+  </button>
+  <div class="music-mini-controls" role="group" aria-label="Playback controls">
+    <button id="music-mini-previous" type="button" aria-label="Previous track">⏮</button>
+    <button id="music-mini-play" type="button" aria-label="Play">▶</button>
+    <button id="music-mini-next" type="button" aria-label="Next track">⏭</button>
+  </div>
+  <label class="music-volume music-mini-volume"><span aria-hidden="true">VOL</span><input type="range" min="0" max="100" step="1" value="70" aria-label="Volume"></label>
+  <button id="music-mini-dismiss" type="button" aria-label="Stop playback and hide mini-player">×</button>
+</section>
+</main>
+
+<dialog id="cv-terminal" aria-labelledby="terminal-title">
+  <div class="terminal-bar">
+    <h2 id="terminal-title">Andrew Horbach <span>~/cv</span></h2>
+    <form method="dialog"><button>Back to room <kbd>Esc</kbd></button></form>
+  </div>
+  <div class="terminal-body">
+    <section class="terminal-block" id="terminal-list">
+      <h3 class="terminal-command"><span aria-hidden="true">❯</span> cv experience</h3>
+      <ul id="terminal-periods" aria-label="Work experience"></ul>
+    </section>
+    <section class="terminal-block" id="terminal-detail" hidden>
+      <h3 class="terminal-command"><span aria-hidden="true">❯</span> <code id="terminal-job-command"></code></h3>
+      <div class="terminal-output">
+        <div id="terminal-company-brand">
+          <pre id="terminal-company-art" aria-hidden="true"></pre>
+          <div class="terminal-company-info">
+            <p id="terminal-company-industry"></p>
+            <a id="terminal-company-website" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+        </div>
+        <h4 id="terminal-company" tabindex="-1"></h4>
+        <p id="terminal-meta"></p>
+        <div id="terminal-summary"></div>
+        <button id="terminal-back" type="button">← All periods</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+<dialog id="blog-terminal" aria-labelledby="blog-terminal-title">
+  <div class="terminal-bar">
+    <h2 id="blog-terminal-title">Kali Linux <span>~/tech-blog</span></h2>
+    <nav aria-label="Blog terminal controls">
+      <button id="blog-terminal-index" type="button">← All articles</button>
+      <form method="dialog"><button>Back to room <kbd>Esc</kbd></button></form>
+    </nav>
+  </div>
+  <iframe id="blog-reader" title="Tech Blog articles"></iframe>
+</dialog>
+<dialog id="music-player" aria-labelledby="music-title">
+  <header class="music-header">
+    <h2 id="music-title">iPod</h2>
+    <form method="dialog"><button>Minimize <kbd>Esc</kbd></button></form>
+  </header>
+  <div class="music-display">
+    <strong id="music-track"></strong>
+    <input id="music-seek" type="range" min="0" max="0" value="0" step="any" aria-label="Playback position" disabled>
+    <div class="music-time"><span id="music-elapsed">0:00</span><span id="music-duration">–:–</span></div>
+    <p id="music-status" role="status" hidden></p>
+  </div>
+  <div class="music-wheel" aria-label="Playback controls" role="group">
+    <button id="music-previous" type="button" aria-label="Previous track">⏮</button>
+    <button id="music-play" type="button" aria-label="Play">▶</button>
+    <button id="music-next" type="button" aria-label="Next track">⏭</button>
+  </div>
+  <label class="music-volume music-full-volume"><span>Volume</span><input type="range" min="0" max="100" step="1" value="70"></label>
+  <ol id="music-queue" aria-label="Tracks"></ol>
+  <audio id="music-audio" preload="none"></audio>
+</dialog>
 <script type="module" src="room.js"></script></body></html>

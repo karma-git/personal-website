@@ -15,16 +15,15 @@ export default function Home() {
     </>
   );
   return (
-    <Layout title="Andrew Horbach" description="Engineering notes and illustrated travel journals">
+    <Layout title="Andrew Horbach" description="Tech Blog and CV">
       <main className="folio">
         <header className="cover"><div><h1>Andrew<br/><em>Horbach.</em></h1>
-          <p>Platform engineering, SRE and illustrated travel journals.</p>
+          <p>Articles and field notes on platform engineering and SRE.</p>
           <Link className="ink-button" to="/">Enter the room →</Link></div>
           <Link className="print" to="/" aria-label="Enter the interactive room"><img src="/img/editorial/room.webp" alt="My after-hours room, with the workbench and snowboard"/></Link>
         </header>
         <section className="contents"><h2>On the shelves</h2><div>
-          <Link to="/tech">Engineering notes <span>Knowledge base &amp; blog</span></Link>
-          <Link to="/travel">Travel comics <span>Illustrated journals</span></Link>
+          <Link to="/blog">Tech Blog <span>Technical articles</span></Link>
           <Link to="/cv">Work experience <span>CV</span></Link>
         </div></section>
       </main>

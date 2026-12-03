@@ -1,5 +1,6 @@
 ---
 title: Terraformer - reverse Terraform
+date: 2022-12-05
 description: Terraformer - reverse Terraform
 slug: terraformer
 authors: [a.horbach]
