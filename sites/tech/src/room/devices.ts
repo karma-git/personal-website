@@ -1,43 +1,78 @@
 import type {Object3D, OrthographicCamera} from 'three';
 import {trackRoomEvent} from './analytics.js';
-import {onFirstYouTubePlay} from './youtube-playback.js';
 import {requireElement} from './dom.js';
 import * as T from './vendor/three.module.min.js';
 
-type DeviceKind = 'tv' | 'snow' | 'skate';
+type ClipKind = 'snow' | 'skate';
+type DeviceKind = 'tv' | 'phone';
 
 interface DeviceOptions {
   camera: OrthographicCamera;
   render(): void;
   canvas: HTMLCanvasElement;
   tvScreen: Object3D;
-  snowboard: Object3D;
-  skateboard: Object3D;
+  phone: Object3D;
 }
 
 const channels=[
   ['YouTube Gaming','https://www.youtube.com/@karma-gg-gaming/videos'],
   ['Twitch','https://www.twitch.tv/karma_k8s'],
 ];
+const clipBase='https://s3.ht26.andrewhorbach.com/public/personal-website/clips/';
 const clips={
-  snow:{id:'mcYNyHXevnM',start:140,label:'Snowboard'},
-  skate:{id:'sTfFjkGyIBc',start:23,label:'Skateboard'},
+  snow:{
+    id:'mcYNyHXevnM',start:140,
+    title:'Tetnuldi T2 · Snowboard POV', duration:'0:40',
+    file:'tetnuldi-t2-0220-0300',
+  },
+  skate:{
+    id:'sTfFjkGyIBc',start:23,
+    title:'Limassol · Longboarding in Mesa Geitonia', duration:'0:30',
+    file:'limassol-longboarding-0000-0030',
+  },
 };
-export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}: DeviceOptions){
+const phoneClips: ClipKind[] = ['snow', 'skate'];
+
+export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: DeviceOptions){
   const el=(id: string)=>requireElement('#' + id);
   const screen=el('device-screen'),controls=el('device-controls'),broadcast=requireElement<HTMLAnchorElement>('#broadcast'),phone=el('phone');
-  const objects={tv:tvScreen,snow:snowboard,skate:skateboard};
-  let stopObservingPlayback: (() => void) | undefined;
+  const player=el('player');
+  const link=requireElement<HTMLAnchorElement>('#device-link');
+  const russian=location.pathname.startsWith('/ru/');
+  const objects={tv:tvScreen,phone:phoneModel};
+  const clipButtons = new Map<ClipKind, HTMLButtonElement>();
   let mode: DeviceKind | null = null;
+  let selectedClip = phoneClips[0];
   let index=0,progress=0,frame=0,ready=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  el('phone-library-title').textContent=russian?'Ролики':'Clips';
+  el('map-phone').textContent=russian?'Телефон · Ролики':'Phone · Clips';
+  for (const kind of phoneClips) {
+    const clip=clips[kind];
+    const row=document.createElement('li');
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=clip.title;
+    const duration=document.createElement('small');
+    duration.textContent=clip.duration;
+    button.append(duration);
+    button.addEventListener('click',()=>{
+      if (!ready || mode!=='phone' || selectedClip===kind) return;
+      selectedClip=kind;
+      update();
+      showClip(kind);
+    });
+    clipButtons.set(kind,button);
+    row.append(button);
+    el('phone-clips').append(row);
+  }
   function update(){
     const current = mode;
     if (!current) return;
     const isTV = current === 'tv';
     broadcast.hidden=!isTV;
     el('prev').hidden=el('next').hidden=!isTV;
-    const link=requireElement<HTMLAnchorElement>('#device-link');link.hidden=isTV;
+    link.hidden=isTV;
     let description;
     if(isTV){
       const [name,url]=channels[index];
@@ -46,13 +81,38 @@ export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}: De
       requireElement('strong', broadcast).textContent=name;
       description=name;
     }else{
-      const clip=clips[current];
-      description=clip.label+' clip';
-      link.textContent='YouTube ↗';
+      const clip=clips[selectedClip];
+      description=clip.title;
+      link.textContent=russian?'Полное видео на YouTube ↗':'Full video on YouTube ↗';
       link.href='https://www.youtube.com/watch?v='+clip.id+'&t='+clip.start;
       link.target='_blank';link.rel='noopener noreferrer';
+      for (const [id,button] of clipButtons) button.setAttribute('aria-pressed',String(id===selectedClip));
     }
     el('device-state').textContent=description;
+  }
+  function clearPlayer(){
+    const video=player.querySelector('video');
+    if(video){video.pause();video.removeAttribute('src');video.load();}
+    player.replaceChildren();
+  }
+  function showClip(kind: ClipKind){
+    clearPlayer();
+    const clip=clips[kind];
+    const video=document.createElement('video');
+    const error=document.createElement('p');
+    error.className='clip-error';
+    error.hidden=true;
+    error.setAttribute('role','status');
+    error.textContent=russian?'Клип недоступен. Полное видео можно открыть на YouTube.':'This clip is unavailable. You can open the full video on YouTube.';
+    video.controls=true;
+    video.playsInline=true;
+    video.preload='none';
+    video.poster=clipBase+clip.file+'.webp';
+    video.setAttribute('aria-label',clip.title);
+    video.addEventListener('playing',()=>trackRoomEvent({event:'clip_play',clip:kind}),{once:true});
+    video.addEventListener('error',()=>{error.hidden=false;});
+    video.src=clipBase+clip.file+'.mp4';
+    player.append(video,error);
   }
   function change(step: number){
     if(!ready||mode!=='tv')return;
@@ -69,53 +129,41 @@ export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}: De
     }
     frame=requestAnimationFrame(tick);
   }
-  function open(kind: DeviceKind){
+  function open(kind: DeviceKind, clip: ClipKind = phoneClips[0]){
     if(mode)return;
-    mode=kind;index=0;ready=false;
+    mode=kind;index=0;ready=false;selectedClip=clip;
     document.body.classList.add('inspecting');controls.hidden=false;update();
     el('exit-device').focus();
     animate(1,()=>{
       ready=true;
-      if(kind !== 'tv'){
-        const clip=clips[kind];
-        const player=document.createElement('iframe');
-        player.title=clip.label+' video on YouTube';player.allow='encrypted-media; picture-in-picture; fullscreen';
-        player.allowFullscreen=true;player.referrerPolicy='strict-origin-when-cross-origin';
-        const params = new URLSearchParams({
-          playsinline: '1',
-          start: String(clip.start),
-          enablejsapi: '1',
-          origin: location.origin,
-        });
-        player.src = 'https://www.youtube-nocookie.com/embed/' + clip.id + '?' + params;
-        el('player').replaceChildren(player);phone.hidden=false;
-        stopObservingPlayback = onFirstYouTubePlay(player, () => trackRoomEvent({event: 'clip_play', clip: kind}));
+      if(kind === 'phone'){
+        showClip(selectedClip);
+        phone.hidden=false;
       }else{screen.hidden=false;align();}
     });
   }
   function close(){
     if(!mode)return;
-    stopObservingPlayback?.();
-    stopObservingPlayback = undefined;
-    ready=false;screen.hidden=phone.hidden=true;el('player').replaceChildren();
+    ready=false;screen.hidden=phone.hidden=true;clearPlayer();
     animate(0,()=>{mode=null;controls.hidden=true;document.body.classList.remove('inspecting');canvas.focus({preventScroll:true});render();});
   }
   el('prev').onclick=()=>change(-1);el('next').onclick=()=>change(1);el('exit-device').onclick=close;
   window.addEventListener('keydown',e=>{
     if(!mode)return;
     if(e.key==='Escape'){e.preventDefault();close();}
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();change(e.key==='ArrowRight'?1:-1);}
+    if(mode==='tv'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();change(e.key==='ArrowRight'?1:-1);}
   });
   function pose(aspect: number,roomView: number,roomCenter: number){
     if(!mode)return;
     const obj=objects[mode];
     const focus=obj.getWorldPosition(new T.Vector3());
     const target=new T.Vector3(roomCenter,1.85,0).lerp(focus,progress);
-    const extent=mode==='tv'?Math.max(1.95,3.05/aspect):Math.max(4.3,3/aspect);
+    const extent=mode==='tv'?Math.max(1.95,3.05/aspect):Math.max(.92,1.15/aspect);
     const height=T.MathUtils.lerp(roomView,extent,progress);
     Object.assign(camera,{top:height/2,bottom:-height/2,left:-height*aspect/2,right:height*aspect/2});
     // End just in front of the device so intervening furniture stays behind the lens.
-    camera.position.lerp(focus.clone().add(new T.Vector3(0,0,4)),progress);
+    const offset=mode==='phone'?new T.Vector3(.08,1.17,.54):new T.Vector3(0,0,4);
+    camera.position.lerp(focus.clone().add(offset),progress);
     camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
   function align(){

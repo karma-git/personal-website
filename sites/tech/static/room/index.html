@@ -9,6 +9,7 @@
     <button id="map-mars" type="button">Mars <small>Right perch</small></button>
     <button id="map-pinboard" type="button">Pinboard</button>
     <button id="map-tv" type="button">TV &amp; PlayStation</button>
+    <button id="map-phone" type="button">Phone <small>Clips</small></button>
     <button id="map-snow" type="button">Snowboard</button>
     <button id="map-skate" type="button">Skateboard</button>
     <button id="map-desk" type="button">Adjust desk height</button>
@@ -18,7 +19,13 @@
 <main><div class="intro"><small>DEVOPS / SRE</small><h1>After hours<span>.</span></h1></div><canvas tabindex="0" aria-keyshortcuts="D C B M" aria-label="Interactive model of Andrew’s room. Drag to rotate. Press D to adjust the desk, C for the MacBook CV, B for the Razer Tech Blog, or M for the music player."></canvas><div id="status" role="status"></div><div id="device-screen" hidden>
 <a id="broadcast" target="_blank" rel="noopener noreferrer"><i class="sun"></i><i class="terrain"></i><small></small><strong></strong><span>Open channel ↗</span></a>
 </div>
-<div id="phone" hidden><div id="player"></div></div>
+<section id="phone" aria-label="Video player" hidden>
+  <div id="player"></div>
+  <section id="phone-library" aria-labelledby="phone-library-title">
+    <h2 id="phone-library-title">Clips</h2>
+    <ul id="phone-clips"></ul>
+  </section>
+</section>
 <nav id="device-controls" aria-label="Device controls" hidden><button id="prev" aria-label="Previous">←</button><button id="exit-device">Back to room</button><button id="next" aria-label="Next">→</button><a id="device-link"></a><span id="device-state" class="sr-only" aria-live="polite"></span></nav>
 <div id="pinboard-controls" hidden>
   <button id="leave-pinboard" type="button">← Back to room <kbd>Esc</kbd></button>
