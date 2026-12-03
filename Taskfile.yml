@@ -8,6 +8,9 @@ tasks:
     cmds: [pnpm build]
   typecheck:
     cmds: [pnpm typecheck]
+  test:
+    deps: [build]
+    cmds: [pnpm test]
   webtoon:convert:
     desc: "Convert JPEGs in SRC= dir to WebP in DST= dir (requires cwebp)"
     summary: |

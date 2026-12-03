@@ -7,9 +7,13 @@
     "start": "pnpm --filter tech start",
     "build": "pnpm --filter tech build",
     "serve": "pnpm --filter tech serve",
-    "typecheck": "pnpm --filter tech typecheck"
+    "typecheck": "pnpm --filter tech typecheck",
+    "test": "playwright test"
   },
   "engines": {
-    "node": ">=18.0"
+    "node": ">=20.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
   }
 }

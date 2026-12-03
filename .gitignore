@@ -3,10 +3,13 @@
 build/
 node_modules/
 
-# self/ sub-site generated files
-self/node_modules/
-self/build/
-self/.docusaurus/
+# Python caches
+__pycache__/
+*.pyc
+
+# Playwright
+/test-results/
+/playwright-report/
 
 # pnpm
 pnpm-debug.log*
