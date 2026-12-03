@@ -46,3 +46,18 @@ With [pre-commit](https://pre-commit.com/) installed, run `pre-commit install` o
 ## Retired articles
 
 [The retired URL list](sites/tech/retired-articles.json) defines the paths and aliases that serve a localized removal notice with `noindex`. The [optional Cloudflare Worker](sites/tech/hosting/retired-articles-worker.ts) returns HTTP 410 when the upstream page contains that notice. Archived source posts live in `sites/tech/retired-posts/`.
+
+## Room analytics
+
+The Cloudflare Pages Function at `/api/events` writes to the `after_hours_events` Analytics Engine dataset. It counts CV opens in the MacBook, Reading View clicks from the room, and the first playback each time a clip is opened. Events contain the event name, room locale, and clip name where applicable. The application stores no visitor ID, IP address, or referrer with these events.
+
+Group the last seven days of activity using the Analytics Engine SQL API. Use the sampling weight to sum estimated event counts.
+
+```sql
+SELECT index1 AS event, blob1 AS locale, blob2 AS clip,
+       SUM(double1 * _sample_interval) AS events
+FROM after_hours_events
+WHERE timestamp >= NOW() - INTERVAL '7' DAY
+GROUP BY event, locale, clip
+ORDER BY events DESC
+```

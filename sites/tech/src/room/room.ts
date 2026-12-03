@@ -1,3 +1,4 @@
+import {trackRoomEvent} from './analytics.js';
 import {requireElement} from './dom.js';
 import {catPerches,catViewer} from './cats.js';
 import {afterHoursPoster,profileBoard} from './profile-board.js';
@@ -24,6 +25,7 @@ interface RoomTarget {
 }
 
 const canvas=requireElement<HTMLCanvasElement>('canvas'), status=requireElement('#status');
+requireElement('#reading-view').addEventListener('click', () => trackRoomEvent({event: 'reading_view_open'}));
 const music=musicPlayer(canvas,requireElement<HTMLButtonElement>('#sound'));
 try { buildRoom(); } catch(error) {
   console.error(error);
