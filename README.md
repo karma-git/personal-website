@@ -49,7 +49,7 @@ With [pre-commit](https://pre-commit.com/) installed, run `pre-commit install` o
 
 ## Room analytics
 
-The production Pages project and Analytics Engine binding are managed in the infrastructure repository under `terraform/cloudflare`.
+The production Pages project is managed in the infrastructure repository under `terraform/cloudflare`. Cloudflare Analytics Engine must be active on the account before Terraform can attach the `SITE_EVENTS` binding. The endpoint returns `503` while that binding is absent.
 
 The Cloudflare Pages Function at `/api/events` writes to the `after_hours_events` Analytics Engine dataset. It counts CV opens in the MacBook, Reading View clicks from the room, and the first playback each time a clip is opened. Events contain the event name, room locale, and clip name where applicable. The application stores no visitor ID, IP address, or referrer with these events.
 
