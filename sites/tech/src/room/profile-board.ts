@@ -1,3 +1,4 @@
+import {mediaBase} from './media.js';
 import type {SceneTools} from './scene-types.js';
 import type {Object3D} from 'three';
 import {requireElement} from './dom.js';
@@ -6,7 +7,7 @@ interface ProfileBoardTools extends Pick<SceneTools, 'group' | 'box' | 'cyl' | '
   zoom(): void;
   isZoomed(): boolean;
 }
-const portrait = 'https://s3.ht26.andrewhorbach.com/public/personal-website/room/ah-ghibli.png';
+const portrait = mediaBase + 'room/ah-ghibli.png';
 const profiles = [
   {name:'LinkedIn', icon:'linkedin', url:'https://www.linkedin.com/in/a-horbach/', color:'#b7d8f6', x:-1.03, y:.77, tilt:.12},
   {name:'GitHub', icon:'github', url:'https://github.com/karma-git', color:'#d9d3e6', x:-.97, y:.25, tilt:-.08},

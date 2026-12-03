@@ -1,5 +1,6 @@
+import {mediaBase} from './media.js';
 import {requireElement} from './dom.js';
-const bucket = 'https://s3.ht26.andrewhorbach.com/public/personal-website/ipod/';
+const bucket = mediaBase + 'ipod/';
 const tracks = [
   {title: 'Надо было ставить линукс V.2.0.0', file: 'linux.mp3'},
   {title: 'QA не плюй мне в душу', file: 'qa.mp3'},
