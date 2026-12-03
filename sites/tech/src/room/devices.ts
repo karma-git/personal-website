@@ -1,4 +1,17 @@
+import type {Object3D, OrthographicCamera} from 'three';
+import {requireElement} from './dom.js';
 import * as T from './vendor/three.module.min.js';
+
+type DeviceKind = 'tv' | 'snow' | 'skate';
+
+interface DeviceOptions {
+  camera: OrthographicCamera;
+  render(): void;
+  canvas: HTMLCanvasElement;
+  tvScreen: Object3D;
+  snowboard: Object3D;
+  skateboard: Object3D;
+}
 
 const channels=[
   ['YouTube Gaming','https://www.youtube.com/@karma-gg-gaming/videos'],
@@ -8,26 +21,29 @@ const clips={
   snow:{id:'mcYNyHXevnM',start:140,label:'Snowboard'},
   skate:{id:'sTfFjkGyIBc',start:23,label:'Skateboard'},
 };
-export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}){
-  const el=id=>document.getElementById(id);
-  const screen=el('device-screen'),controls=el('device-controls'),broadcast=el('broadcast'),phone=el('phone');
+export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}: DeviceOptions){
+  const el=(id: string)=>requireElement('#' + id);
+  const screen=el('device-screen'),controls=el('device-controls'),broadcast=requireElement<HTMLAnchorElement>('#broadcast'),phone=el('phone');
   const objects={tv:tvScreen,snow:snowboard,skate:skateboard};
-  let mode=null,index=0,progress=0,frame=0,ready=false;
+  let mode: DeviceKind | null = null;
+  let index=0,progress=0,frame=0,ready=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function update(){
-    const isTV=mode==='tv';
+    const current = mode;
+    if (!current) return;
+    const isTV = current === 'tv';
     broadcast.hidden=!isTV;
     el('prev').hidden=el('next').hidden=!isTV;
-    const link=el('device-link');link.hidden=isTV;
+    const link=requireElement<HTMLAnchorElement>('#device-link');link.hidden=isTV;
     let description;
     if(isTV){
       const [name,url]=channels[index];
-      broadcast.href=url;broadcast.dataset.channel=index;
-      broadcast.querySelector('small').textContent='HDMI 1  /  CH 0'+(index+1);
-      broadcast.querySelector('strong').textContent=name;
+      broadcast.href=url;broadcast.dataset.channel=String(index);
+      requireElement('small', broadcast).textContent='HDMI 1  /  CH 0'+(index+1);
+      requireElement('strong', broadcast).textContent=name;
       description=name;
     }else{
-      const clip=clips[mode];
+      const clip=clips[current];
       description=clip.label+' clip';
       link.textContent='YouTube ↗';
       link.href='https://www.youtube.com/watch?v='+clip.id+'&t='+clip.start;
@@ -35,29 +51,29 @@ export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}){
     }
     el('device-state').textContent=description;
   }
-  function change(step){
+  function change(step: number){
     if(!ready||mode!=='tv')return;
     const count=channels.length;
     index=(index+step+count)%count;update();
   }
-  function animate(end,done){
+  function animate(end: number,done: () => void){
     cancelAnimationFrame(frame);
     const start=performance.now(),from=progress;
-    function tick(now){
+    function tick(now: number){
       const t=Math.min(1,(now-start)/(reduced.matches?1:780));
       progress=from+(end-from)*t*t*(3-2*t);render();
       if(t<1)frame=requestAnimationFrame(tick);else done();
     }
     frame=requestAnimationFrame(tick);
   }
-  function open(kind){
+  function open(kind: DeviceKind){
     if(mode)return;
     mode=kind;index=0;ready=false;
     document.body.classList.add('inspecting');controls.hidden=false;update();
     el('exit-device').focus();
     animate(1,()=>{
       ready=true;
-      const clip=clips[mode];
+      const clip=kind === 'tv' ? undefined : clips[kind];
       if(clip){
         const player=document.createElement('iframe');
         player.title=clip.label+' video on YouTube';player.allow='encrypted-media; picture-in-picture; fullscreen';
@@ -78,7 +94,7 @@ export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}){
     if(e.key==='Escape'){e.preventDefault();close();}
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();change(e.key==='ArrowRight'?1:-1);}
   });
-  function pose(aspect,roomView,roomCenter){
+  function pose(aspect: number,roomView: number,roomCenter: number){
     if(!mode)return;
     const obj=objects[mode];
     const focus=obj.getWorldPosition(new T.Vector3());

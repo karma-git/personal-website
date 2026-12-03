@@ -1,21 +1,23 @@
-import {jobSections, roles} from './employment.js';
+import {requireElement} from './dom.js';
+import {jobSections, roles, russianRoles} from './employment.js';
 import {companyArt} from './company-art.js';
 
-export function cvTerminal(canvas) {
-  const dialog = document.querySelector('#cv-terminal');
-  const body = dialog.querySelector('.terminal-body');
-  const list = dialog.querySelector('#terminal-list');
-  const periods = dialog.querySelector('#terminal-periods');
-  const detail = dialog.querySelector('#terminal-detail');
-  const company = dialog.querySelector('#terminal-company');
-  const brand = dialog.querySelector('#terminal-company-brand');
-  const industry = dialog.querySelector('#terminal-company-industry');
-  const website = dialog.querySelector('#terminal-company-website');
-  const art = dialog.querySelector('#terminal-company-art');
-  const summary = dialog.querySelector('#terminal-summary');
-  let selected;
+export function cvTerminal(canvas: HTMLCanvasElement) {
+  const dialog = requireElement<HTMLDialogElement>('#cv-terminal');
+  const body = requireElement('.terminal-body', dialog);
+  const list = requireElement('#terminal-list', dialog);
+  const periods = requireElement('#terminal-periods', dialog);
+  const detail = requireElement('#terminal-detail', dialog);
+  const company = requireElement('#terminal-company', dialog);
+  const brand = requireElement('#terminal-company-brand', dialog);
+  const industry = requireElement('#terminal-company-industry', dialog);
+  const website = requireElement<HTMLAnchorElement>('#terminal-company-website', dialog);
+  const art = requireElement('#terminal-company-art', dialog);
+  const summary = requireElement('#terminal-summary', dialog);
+  let selected: HTMLButtonElement | undefined;
 
-  for (const job of roles) {
+  const isRussian = location.pathname.startsWith('/ru/');
+  for (const job of isRussian ? russianRoles : roles) {
     const row = document.createElement('li');
     const button = document.createElement('button');
     const name = document.createElement('span');
@@ -30,9 +32,9 @@ export function cvTerminal(canvas) {
 
     button.addEventListener('click', () => {
       selected = button;
-      dialog.querySelector('#terminal-job-command').textContent = 'cv show ' + job.company;
+      requireElement('#terminal-job-command', dialog).textContent = 'cv show ' + job.company;
       company.textContent = job.role + ' · ' + job.company;
-      dialog.querySelector('#terminal-meta').textContent = job.dates + ' · ' + job.location;
+      requireElement('#terminal-meta', dialog).textContent = job.dates + ' · ' + job.location;
       const logo = companyArt[job.company];
       brand.hidden = !logo;
       if (logo) {
@@ -43,7 +45,7 @@ export function cvTerminal(canvas) {
         website.textContent = new URL(logo.website).hostname.replace(/^www\./, '') + ' ↗';
         website.setAttribute('aria-label', job.company + ' official website (opens in a new tab)');
       }
-      const sections = jobSections(job);
+      const sections = jobSections(job, isRussian);
       summary.textContent = sections.length ? '' : job.details;
       for (const section of sections) {
         const heading = document.createElement('h5');
@@ -69,20 +71,20 @@ export function cvTerminal(canvas) {
     body.scrollTop = 0;
   }
 
-  dialog.querySelector('#terminal-back').addEventListener('click', () => {
+  requireElement('#terminal-back', dialog).addEventListener('click', () => {
     showList();
-    selected.focus();
+    selected?.focus();
   });
   dialog.addEventListener('close', () => canvas.focus({preventScroll: true}));
 
   return {
-    open(x, y) {
+    open(x: number, y: number) {
       showList();
       dialog.showModal();
       const left = (innerWidth - dialog.offsetWidth) / 2;
       const top = (innerHeight - dialog.offsetHeight) / 2;
       dialog.style.transformOrigin = `${x - left}px ${y - top}px`;
-      periods.querySelector('button').focus();
+      requireElement('button', periods).focus();
     },
   };
 }

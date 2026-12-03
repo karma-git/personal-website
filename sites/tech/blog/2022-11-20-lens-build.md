@@ -1,7 +1,7 @@
 ---
 title: Lens - build from source
 date: 2022-11-20
-description: Notion Fast Start
+description: How I built Lens 5.5.4 from source on macOS.
 slug: lens-build
 authors: [a.horbach]
 tags: [k8s, nodejs]
@@ -11,32 +11,32 @@ hide_table_of_contents: false
 
 # title
 
-## История
+## Background
 
-Не запускался Lens 6, быстро проблему решить не получилось, поэтому решил откатиться на предыдущие версии.
+Lens 6 wouldn't start. I couldn't fix it quickly, so I decided to roll back to an earlier version.
 
 ```shell
 DEBUG=true /Applications/Lens.app/Contents/MacOS/Lens
 ```
-Логи дебага выдавали ошибки, по которым в issues в репозитории на GitHub https://github.com/lensapp/lens не удалось найти полезной информации.
+The debug logs showed errors, but I couldn't find anything helpful in the [Lens GitHub issues](https://github.com/lensapp/lens).
 
-Как выяснилось - легкого доступа к предыдущим релизам нет, единственный из вариантов это собраться из сорцов.
+Earlier releases weren't easy to download. One option was to build from source.
 
-## Сборка
+## Building Lens
 
 ```shell
 $ git clone https://github.com/lensapp/lens.git
-$ git checkout v5.5.4 # последний из стабильных релизов 5.x.x
+$ git checkout v5.5.4 # Last stable 5.x release
 $ make build
 ```
-Тут и начинаются грабли, в большей степени связанные с nodejs и несовместимостью версий самой ноды или пакетов.
+This is where I ran into trouble, mostly around incompatible Node.js and package versions.
 
-Мне для корректировки версии помогла утилита `nvm` и эта [статья](https://tecadmin.net/install-nvm-macos-with-homebrew/)
+I used `nvm` to change Node.js versions and followed [this macOS guide](https://tecadmin.net/install-nvm-macos-with-homebrew/).
 
 ```shell
-nvm ls-remote  # смотрим какие варианты нам может предложить менеджер ноды
+nvm ls-remote  # List available Node.js versions
 nvm install lts/fermium # node 15.x
-nvm use lts/fermium  # пиним версию ноды в системе
+nvm use lts/fermium  # Select the Node.js version for this shell
 ```
 
-В моем случае пина версии ноды хватило, чтобы успешно собрать `.dmg` пакет.
+Pinning the Node.js version was enough for me to build the `.dmg` package.

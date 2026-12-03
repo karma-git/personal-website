@@ -1,6 +1,7 @@
-const retiredPaths = require('./retired-articles.json');
+import type {LoadContext, Plugin} from '@docusaurus/types';
+import retiredPaths from './retired-articles.json';
 
-module.exports = function retiredArticles({baseUrl}) {
+export default function retiredArticles({baseUrl}: LoadContext): Plugin {
   return {
     name: 'retired-articles',
     contentLoaded({actions}) {
@@ -13,4 +14,4 @@ module.exports = function retiredArticles({baseUrl}) {
       }
     },
   };
-};
+}

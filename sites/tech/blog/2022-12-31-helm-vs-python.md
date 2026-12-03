@@ -1,7 +1,7 @@
 ---
 title: Helm vs Python validation
 date: 2022-12-31
-description: Я ненавижу helm
+description: I hate Helm.
 slug: helm-vs-python
 authors: [a.horbach]
 tags: [helm, python, pydantic, pytest, karpenter]
@@ -10,16 +10,16 @@ hide_table_of_contents: false
 
 ---
 
-# Описание
+# Background
 
-Решали с коллегами задачу по генерации манифестов **Provisioner** в цикле, при таком создании есть один деструктивный момент - нужно выбрать Container Runtime Interface (CRI), иначе  `provisioner.spec.kubeletConfiguration.containerRuntime` в манифесте **Provisioner** в паре с **AWSNodeTemplate** karpenter по дефолту выставят нам `containerd` ([подтверждение в тесте](https://github.com/aws/karpenter/blob/7241f43569d6878056f3251667b4689684071401/pkg/cloudprovider/launchtemplate_test.go#L894))
+My colleagues and I needed to generate Karpenter **Provisioner** manifests in a loop. The container runtime choice had significant consequences. If we left `provisioner.spec.kubeletConfiguration.containerRuntime` unset in a **Provisioner** paired with an **AWSNodeTemplate**, Karpenter would default to `containerd` ([see the test](https://github.com/aws/karpenter/blob/7241f43569d6878056f3251667b4689684071401/pkg/cloudprovider/launchtemplate_test.go#L894)).
 
-Собрали ряд требований:
-- CRI не указан в провиженере, значит выбираем дефолтный для нас (в нашем случае dockerd)
-- CRI указан в провиженере, выбираем его
-- CRI не указан в провиженере, но в `provisioner.spec.kubeletConfiguration` есть другие параметры
+We came up with these requirements:
+- If the Provisioner omits the CRI, pick our default, which was dockerd.
+- If the Provisioner specifies a CRI, use it.
+- Handle the case where the CRI is omitted but `provisioner.spec.kubeletConfiguration` has other settings.
 
-Получился следующий код валидации:
+Here's the validation code we ended up with:
 
 ## helm
 
@@ -46,11 +46,11 @@ hide_table_of_contents: false
 ```
 
 <details>
-<summary>Тесты</summary>
+<summary>Tests</summary>
 
 Test cases:
 
-- 1) CRI не указан в провиженере
+- 1) The Provisioner omits the CRI
 values.yml
 ```yaml
 karpenter:
@@ -67,7 +67,7 @@ spec:
   kubeletConfiguration:
     containerRuntime: dockerd
 ```
-- 2) CRI указан в провиженере
+- 2) The Provisioner specifies the CRI
 
 values.yml
 ```yaml
@@ -92,7 +92,7 @@ spec:
   # ElseIf Provisioner.kubeletConfiguration is empty
 ```
 
-- 3) CRI не указан в провиженере, но есть конфиг
+- 3) The Provisioner omits the CRI but provides other configuration
 
 values.yml
 ```yaml
@@ -137,7 +137,7 @@ class karpenterPayloadProvisioner(BaseModel):
 ```
 
 <details>
-<summary>Тесты</summary>
+<summary>Tests</summary>
 
 ```python
 import typing as t

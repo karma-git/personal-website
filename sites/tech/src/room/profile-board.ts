@@ -1,3 +1,11 @@
+import type {SceneTools} from './scene-types.js';
+import type {Object3D} from 'three';
+import {requireElement} from './dom.js';
+
+interface ProfileBoardTools extends Pick<SceneTools, 'group' | 'box' | 'cyl' | 'label' | 'loadPanelImage' | 'target'> {
+  zoom(): void;
+  isZoomed(): boolean;
+}
 const portrait = 'https://s3.ht26.andrewhorbach.com/public/personal-website/room/ah-ghibli.png';
 const profiles = [
   {name:'LinkedIn', icon:'linkedin', url:'https://www.linkedin.com/in/a-horbach/', color:'#b7d8f6', x:-1.03, y:.77, tilt:.12},
@@ -10,11 +18,11 @@ const profiles = [
   {name:'Twitch', icon:'twitch', url:'https://www.twitch.tv/karma_k8s', color:'#dbc7fb', x:.99, y:-.79, tilt:.10},
 ];
 
-function iconUrl(profile) {
+function iconUrl(profile: (typeof profiles)[number]) {
   return new URL('./social/' + profile.icon + '.svg', import.meta.url).href;
 }
 
-export function profileBoard(wall, {group, box, cyl, label, loadPanelImage, target, zoom, isZoomed}) {
+export function profileBoard(wall: Object3D, {group, box, cyl, label, loadPanelImage, target, zoom, isZoomed}: ProfileBoardTools) {
   box(wall, 0, 0, 0, 2.92, 2.30, .13, '#684735');
   const surface = label(wall, 0, 0, .068, 2.82, 2.20, (ctx, width, height) => {
     ctx.fillStyle = '#bf905c';
@@ -47,7 +55,7 @@ export function profileBoard(wall, {group, box, cyl, label, loadPanelImage, targ
   });
   target(photo, zoom, 'Pinboard · Zoom in');
 
-  function pin(parent, x, y, z, color) {
+  function pin(parent: Object3D, x: number, y: number, z: number, color: string) {
     const head = cyl(parent, x, y, z, .026, .026, color);
     head.rotation.x = Math.PI / 2;
   }
@@ -76,7 +84,7 @@ export function profileBoard(wall, {group, box, cyl, label, loadPanelImage, targ
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = profile.name;
-    document.querySelector('#pinboard-links').append(link);
+    requireElement('#pinboard-links').append(link);
 
     const startX = Math.sign(profile.x) * .49;
     const startY = profile.y * .72;
@@ -89,7 +97,7 @@ export function profileBoard(wall, {group, box, cyl, label, loadPanelImage, targ
   }
 }
 
-export function afterHoursPoster(wall, {box, label}) {
+export function afterHoursPoster(wall: Object3D, {box, label}: Pick<SceneTools, 'box' | 'label'>) {
   box(wall, 0, 0, 0, 2.73, 1.05, .078, '#172319');
   label(wall, 0, 0, .041, 2.64, .97, (ctx, width, height) => {
     const field = ctx.createLinearGradient(0, 0, width, height);

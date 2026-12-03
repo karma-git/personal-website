@@ -1,4 +1,6 @@
-export function filmGear(wall, {group, box, cyl, label, paint}) {
+import type {SceneTools} from './scene-types.js';
+import type {Object3D} from 'three';
+export function filmGear(wall: Object3D, {group, box, cyl, label, paint}: Pick<SceneTools, 'group' | 'box' | 'cyl' | 'label' | 'paint'>) {
   const panel = '#e2ddcd';
   const charcoal = '#283139';
   const metal = '#77848b';

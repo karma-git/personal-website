@@ -1,5 +1,5 @@
 name = "andrewhorbach-retired-articles"
-main = "retired-articles-worker.mjs"
+main = "retired-articles-worker.ts"
 compatibility_date = "2026-03-01"
 workers_dev = false
 

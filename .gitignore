@@ -33,3 +33,6 @@ lerna-debug.log*
 # temp directory
 .temp
 .tmp
+
+# Browser modules emitted from sites/tech/src/room
+/sites/tech/.room-build/

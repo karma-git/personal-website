@@ -8,31 +8,31 @@ date: 2022-10-22
 
 # Platform Engineering
 
-Наткнулся на очень интересную газетку от puppet [The 2020 State of DevOps](https://puppet.com/resources/report/2020-state-of-devops-report/) и понял, что многое из нее очень коррелируется с вопросами, которые я задаю на интервью соискателям (да, я сейчас участвую в найме).
+I came across Puppet's [2020 State of DevOps report](https://puppet.com/resources/report/2020-state-of-devops-report/) and noticed how closely it mapped to questions I ask candidates. I've been helping with hiring lately.
 
-У нас есть очень абстрактный вопрос, который звучит из раза в раз по-разному, но суть примерно следующая:
+We ask a deliberately broad question. The wording varies, but it usually comes down to this:
 
 :::note
 
- *Если бы для вас стояла задача построить HA кластер kubernetes на baremetal или в публичном облаке, заточенный по highload, который в последствии можно было бы масштабировать, в том числе и как решение в разные команды разработки - как бы вы это делали? Интересуют мысли и рассуждения, и как бы это реализовывалось на практике, начиная с самых первых шагов.*
+ *How would you build a highly available Kubernetes cluster on bare metal or in a public cloud, with enough capacity for heavy workloads and room to scale across development teams? Walk us through your reasoning and what you'd do in practice, starting from the very first step.*
 
 
 :::
-Т.е. мы хотим предоставлять **Platform**-у по нажатию кнопки. Тут нужен **IaC** , ну, и не только. Я бы разделил процесс на 3 шага, но между ними должна быть синергия, чтобы осуществить развертывание платформы ~одной кнопкой:
+We want to deliver a **platform** at the push of a button. That takes **IaC** and a few other pieces. I'd break the work into three steps that fit together well enough to make deployment a roughly one-button operation:
 
-1. `compute bootstrapping` - нам нужно получить железки / виртуалки, сети и прочие ресурсы, на которых будет установлена ОС, поверх которой уже можно устанавливать компоненты k8s. В большинстве случаев это должен решать *terraform* и aws / gcp / vmware / open-stack  провайдеры.
+1. `compute bootstrapping` provisions the physical servers or VMs, networks, and other resources that will host the OS and Kubernetes. In most cases I'd use Terraform with the AWS, GCP, VMware, or OpenStack provider.
 
-2. `provisioning` - настройка os, установка HA кластера kubernetes на compute ресурсах из предыдущего шага силами систем управления конфигурациями. Этот шаг может опускаться при использовании managed kubernetes в публичных облаках
+2. `provisioning` configures the OS and installs a highly available Kubernetes cluster on that compute using configuration management. Managed Kubernetes in a public cloud can handle this step for you.
 
-3. `конфигурация кластера` - сам из себя kubernetes кластер мало что представляет. Нужны решения для публикации веб приложений в мир, сбора метрик и логов, хранения и доставки секретов и т.д. По сути есть 2 пути установки приложений в кластер:
-     - `CiOps` - мы храним описание инфраструктурных приложений в Git, запускаем пайплайн, раннер, имеющий доступ к кластеру, применяет манифесты / устанавливает чарты. Хоть kubernetes и декларативная платформа, это по сути императивная операция и идемпотентность может быть не достигнута.
-     - `GitOps` - после третьего шага мы устанавливаем в кластер GitOps контроллер, который смотрит на манифесты / helm чарты в git репозитории и таким образом развертывает инфраструктурные приложения. Причем это полностью декларативная операция, так же исключается configuration drift - расхождения описание инфры в git и реального ее состояния.
+3. `cluster configuration` adds the pieces a bare cluster needs to be useful, including public ingress, metrics and logs, and secret storage and delivery. There are two ways to install those components:
+     - `CiOps` stores the infrastructure application definitions in Git. A pipeline runner with cluster access applies the manifests or installs the charts. Kubernetes is declarative, but the operation itself is imperative and may fail to be idempotent.
+     - `GitOps` adds a controller that watches manifests or Helm charts in Git, deploys the infrastructure applications, and continually reconciles the cluster against the desired state to prevent configuration drift.
 
-**Вывод**: Как нам кажется, такой способ построения kubernetes инфраструктуры сейчас является наиболее перспективным, возможно стоит в это погрузиться.
+**Takeaway:** At the time, this looked like the most promising way to build Kubernetes infrastructure and worth exploring in more depth.
 
-**Ссылки**:
-- Один из примеров реализации такой платформы - [репозитоирй на github](https://github.com/maddevsio/aws-eks-base)
-- Совсем недавно услышал, что kubespray, kubeadm и подобные решения уже не котируются. Кластер хочется получать опять же декларативно. С подобным, кажется, может помочь [ранчер](https://docs.ranchermanager.rancher.io/v2.5/pages-for-subheaders/kubernetes-clusters-in-rancher-setup), [cluster-api](https://cluster-api.sigs.k8s.io/user/concepts.html).
+**Links**
+- [An example platform repository on GitHub](https://github.com/maddevsio/aws-eks-base).
+- I'd recently heard doubts about using tools like Kubespray or kubeadm for this. I'd like to provision the cluster itself declaratively as well. [Rancher](https://docs.ranchermanager.rancher.io/v2.5/pages-for-subheaders/kubernetes-clusters-in-rancher-setup) and [Cluster API](https://cluster-api.sigs.k8s.io/user/concepts.html) look worth exploring.
 
 <div class="video-wrapper">
   <iframe width="1280" height="720" src="https://www.youtube.com/embed/I4LBX8DYLuE" frameborder="0" allowfullscreen></iframe>

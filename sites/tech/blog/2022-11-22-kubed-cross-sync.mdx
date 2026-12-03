@@ -12,52 +12,52 @@ hide_table_of_contents: false
 
 # title
 
-## История, Архитектура
+## Background and architecture
 
 ### 1) aws account mc-legacy
 
 ![img](https://ah-public-pictures.hb.bizmrg.com/it-happens/kubed-cross-sync-1.jpeg)
 
-Имеется legacy приложение в aws аккаунте:
+There's a legacy application running in an AWS account:
 
-1. В route53 зарегистрирован домен `<my-company>.io` и аналогичная hosted zone
-2. В зоне есть запись `<my-service>.<my-company>.io` , смотрит на `<lb>.<my-company>.io`
-3. Балансировщик ведет на ASG
-4. ASG управляет EC2 инсансами на которых работает приложение `<my-service>`
+1. Route 53 has a registered domain, `<my-company>.io`, and a matching hosted zone.
+2. The record for `<my-service>.<my-company>.io` points to `<lb>.<my-company>.io`.
+3. The load balancer sends traffic to an Auto Scaling group (ASG).
+4. The ASG manages the EC2 instances that run `<my-service>`.
 
 ### 2) aws account mc-project
 
 ![img](https://ah-public-pictures.hb.bizmrg.com/it-happens/kubed-cross-sync-2.jpeg)
 
-Принимается решение перевезти приложение в kubernetes, для удобства под каждую команду создается свой aws аккаунт и свой k8s кластер:
-1. В aws поднимается NLB балансировщик `<lb-my-project>`
-2. Через target groups он смотрит на EC2 инстансы, на которых запущен pod с ingress controller-ом.
-3. Попадая в pod ингресса, запрос через Ingress перенаправляется на pod-ы за `<my-service>` с помощью k8s service.
+We decide to move the application to Kubernetes, giving each team its own AWS account and cluster:
+1. Create a Network Load Balancer in AWS named `<lb-my-project>`.
+2. Its target groups point to EC2 instances running the ingress controller pods.
+3. Once a request reaches the ingress controller, the Ingress routes it through a Kubernetes Service to the pods behind `<my-service>`.
 
 ### 3) combine
 
 ![img](https://ah-public-pictures.hb.bizmrg.com/it-happens/kubed-cross-sync-3.jpeg)
 
-r53 запись `<my-service>.<my-company>.io` начинает смотреть на CNAME `<lb-my-project>`, все работает, но SSL не терминируется.
+The Route 53 record for `<my-service>.<my-company>.io` now points to the CNAME for `<lb-my-project>`. Traffic gets through, but TLS isn't terminated.
 
-Зона `<my-company>.io` слишком критична для бизнеса, и передавать в нее управление контроллерам типа external-dns, cert-manager не хочется.
+The `<my-company>.io` zone is too important to hand over to controllers like external-dns or cert-manager.
 
-В тоже время aws аккаунтов типа `mc-project` может быть много, как и кластеров k8s, вручную доставлять секрет с tls сертификатом не хочется.
+At the same time, there can be many project accounts and Kubernetes clusters, and I don't want to copy the TLS Secret by hand.
 
 ### 4) Concept
 
 ![img](https://ah-public-pictures.hb.bizmrg.com/it-happens/kubed-cross-sync-4.png)
 
-1. Создается специальный management aws аккаунт и k8s кластер.
-2. В него каким-то образом доставляется секрет с tls сертификатом `*.<my-company>.io`
-3. Специальный контроллер [kubed](https://github.com/kubeops/config-syncer) синхронизирует секрет `*.<my-company>.io` в другие кластеры k8s с помощью аннотаций.
-4. Секрет `*.<my-company>.io` используется в Ingress, SSL траффик терминируется.
+1. Create a dedicated management AWS account and Kubernetes cluster.
+2. Install the Secret containing the wildcard TLS certificate for `*.<my-company>.io` in that cluster.
+3. The [Kubed](https://github.com/kubeops/config-syncer) controller syncs the Secret to the other Kubernetes clusters using annotations.
+4. The Ingress references that Secret and terminates TLS traffic.
 
-## Конфигурации
+## Configuration
 
 :::info
 
-В последующих конфигурационных файлах роли для `mc-mgmt` будут называться `kubed-master`, а `mc-project-*` - `kubed-follower`
+In the examples below, the role for `mc-mgmt` is called `kubed-master` and the role for each `mc-project-*` is called `kubed-follower`.
 
 :::
 
@@ -68,14 +68,14 @@ import TabItem from '@theme/TabItem';
 
 :::info
 
-На схеме `mc-mgmt` = `CI`, `mc-project` - `Target`
+In the diagram, `mc-mgmt` is `CI` and `mc-project` is `Target`.
 
 :::
 
 
 ![img](https://ah-public-pictures.hb.bizmrg.com/it-happens/kubed-cross-sync-aws-rbac.png)
 
-Нужно сделать кросс-аккаунт aws iam rbac роли, для того, чтобы **kubed** из `mc-mgmt` мог управлять секретами в k8s кластерах других aws аккаунтов, в данном случае `mc-project`.
+Set up cross-account IAM roles and Kubernetes RBAC so **Kubed** in `mc-mgmt` can manage Secrets in clusters in other AWS accounts, such as `mc-project`.
 
 #### `mc-mgmt aka kubed-master`
 
@@ -303,7 +303,7 @@ resource "aws_iam_role" "kubed_follower" {
 
 #### ServiceAccount kubed
 
-На **ServiceAccount** kubed-master нужно повесить аннотацию:
+Add this annotation to the **kubed-master ServiceAccount**:
 
 ```yaml
 annotations:
@@ -354,7 +354,7 @@ data:
 
 ### Docker image
 
-Образ от разработчиков scratch, в нем есть только бинарник kubed, нам же нужны утилиты aws для генерирования kubeconfig.
+The upstream image is based on scratch and contains just the Kubed binary. We also need AWS CLI tools to generate the kubeconfig.
 
 ```Dockerfile
 FROM appscode/kubed:v0.13.2 as downloader
@@ -391,11 +391,11 @@ ENTRYPOINT ["/usr/bin/kubed"]
 
 ### K8s controller
 
-В mc-mgmt кластере так же работает обычный интанс kubed-а, установленный [helm чартом](https://github.com/kubeops/config-syncer/tree/master/charts/kubed), из него мы и берем все необходимые k8s RBAC-и.
+The `mc-mgmt` cluster also runs a regular Kubed instance installed with the [Helm chart](https://github.com/kubeops/config-syncer/tree/master/charts/kubed). We reuse its Kubernetes RBAC configuration.
 
 :::danger
 
-Этот способ **деструктивен**, неверная конфигурация kubed-master может реверсировать синхронизацию секретов между namespace-ами. Рекомендация держать специальный кластер для kubed-master
+This method can be **destructive**. A misconfigured kubed-master can reverse the direction of Secret synchronization between namespaces. I recommend running kubed-master in a dedicated cluster.
 
 :::
 
@@ -531,7 +531,7 @@ spec:
 
 
 
-## Синхронизация конфигураций
+## Synchronizing configuration
 
 ```yaml
 ---
@@ -548,25 +548,25 @@ data:
   spam: eggs
 ```
 
-## Нюансы работы
+## Synchronization behavior
 
 :::info
 
-конфигурация: это ConfigMap, Secret
+Here, configuration means a ConfigMap or Secret.
 
 :::
 
-- Синхронизация возможно только из namespace-а указанного во флагах контроллера в namespace с таким же названием в follower кластерах. При это annotations и labels на конфигурациях в follower кластерах не сохраняется.
-- Поводом для синхронизации конфигураций является: перезапуск pod-а контроллера, обновление `.data` конфигурации. Т.е. если конфигурация будет удалена в follower кластере, она не синхронизуется автоматом.
-- Удаление конфигурации в master аккаунте, удалит конфигурацию во всех follower-ах.
-- В случае, если в follower кластере есть свой kubed для синхронизации между namespace-ами, то можно добавить annotation-ию вручную и конфигурация разбежится по namespace-ам. Причем обновление `.data` в master кластере синхронизирует секрет в follower, но не перетрет эту аннотацию.
+- Sync runs from the namespace named in the controller flags to a namespace with the same name in each follower cluster. Annotations and labels from the source aren't copied to the followers.
+- Restarting the controller pod or updating the source object's `.data` triggers sync. Deleting the object from a follower cluster doesn't automatically recreate it.
+- Deleting the source object in the master account deletes it from all followers.
+- If a follower runs its own Kubed instance to sync across namespaces, you can annotate the object manually and let that controller distribute it. Updating `.data` in the master syncs the Secret without overwriting that annotation.
 
-Добавляем аннотацию в follower кластере
+Add the annotation in the follower cluster:
 ```shell
 kubectl --context mc-project annotate cm cross-acc-sync-demo "kubed.appscode.com/sync=sync/kubed-master=true"
 ```
 
-Добавляем label на другой namespace в follower кластере, чтобы местный kubed засинхронизировал cm между namespace-ами.
+Label another namespace in the follower cluster so the local Kubed instance syncs the ConfigMap into it.
 
 ```yaml
 ---
@@ -580,7 +580,7 @@ metadata:
     sync/kubed-master: "true"
 ```
 
-## Ссылки
+## Links
 
 - [Imran Hayder: Adding cross-account access to EKS](https://dev.to/hayderimran7/adding-cross-account-access-to-eks-5ebh)
 - [AWS: Enabling cross-account access to Amazon EKS cluster resources](https://aws.amazon.com/blogs/containers/enabling-cross-account-access-to-amazon-eks-cluster-resources/)

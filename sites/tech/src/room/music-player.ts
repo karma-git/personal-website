@@ -1,3 +1,4 @@
+import {requireElement} from './dom.js';
 const bucket = 'https://s3.ht26.andrewhorbach.com/public/personal-website/ipod/';
 const tracks = [
   {title: 'Надо было ставить линукс V.2.0.0', file: 'linux.mp3'},
@@ -5,30 +6,30 @@ const tracks = [
   {title: 'Не мотивированное говно', file: 'not-motivated.mp3'},
 ];
 
-function clock(seconds) {
+function clock(seconds: number) {
   const minutes = Math.floor(seconds / 60);
   return minutes + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 }
 
-export function musicPlayer(canvas, sound) {
-  const dialog = document.querySelector('#music-player');
-  const audio = dialog.querySelector('#music-audio');
-  const title = dialog.querySelector('#music-track');
-  const play = dialog.querySelector('#music-play');
-  const mini = document.querySelector('#music-mini');
-  const miniOpen = mini.querySelector('#music-mini-open');
-  const miniTrack = mini.querySelector('#music-mini-track');
-  const miniState = mini.querySelector('#music-mini-state');
-  const playButtons = [play, mini.querySelector('#music-mini-play')];
-  const volumeControls = [dialog, mini].map(player => player.querySelector('.music-volume input'));
-  const seek = dialog.querySelector('#music-seek');
-  const elapsed = dialog.querySelector('#music-elapsed');
-  const duration = dialog.querySelector('#music-duration');
-  const queue = dialog.querySelector('#music-queue');
-  const status = dialog.querySelector('#music-status');
+export function musicPlayer(canvas: HTMLCanvasElement, sound: HTMLButtonElement) {
+  const dialog = requireElement<HTMLDialogElement>('#music-player');
+  const audio = requireElement<HTMLAudioElement>('#music-audio', dialog);
+  const title = requireElement('#music-track', dialog);
+  const play = requireElement('#music-play', dialog);
+  const mini = requireElement('#music-mini');
+  const miniOpen = requireElement<HTMLButtonElement>('#music-mini-open', mini);
+  const miniTrack = requireElement('#music-mini-track', mini);
+  const miniState = requireElement('#music-mini-state', mini);
+  const playButtons = [play, requireElement('#music-mini-play', mini)];
+  const volumeControls = [dialog, mini].map(player => requireElement<HTMLInputElement>('.music-volume input', player));
+  const seek = requireElement<HTMLInputElement>('#music-seek', dialog);
+  const elapsed = requireElement('#music-elapsed', dialog);
+  const duration = requireElement('#music-duration', dialog);
+  const queue = requireElement('#music-queue', dialog);
+  const status = requireElement('#music-status', dialog);
   let current = 0;
   let playRequest = 0;
-  let returnFocus = canvas;
+  let returnFocus: HTMLElement = canvas;
 
   const buttons = tracks.map((track, index) => {
     const row = document.createElement('li');
@@ -54,20 +55,20 @@ export function musicPlayer(canvas, sound) {
     try {
       await audio.play();
     } catch (error) {
-      if (request === playRequest && error.name !== 'AbortError') showError();
+      if (request === playRequest && !(error instanceof DOMException && error.name === 'AbortError')) showError();
     }
   }
 
   function updateTime() {
     const known = Number.isFinite(audio.duration) && audio.duration > 0;
     seek.disabled = !known;
-    seek.max = known ? audio.duration : 0;
-    seek.value = audio.currentTime;
+    seek.max = String(known ? audio.duration : 0);
+    seek.value = String(audio.currentTime);
     elapsed.textContent = clock(audio.currentTime);
     duration.textContent = known ? clock(audio.duration) : '–:–';
   }
 
-  function select(index, autoplay) {
+  function select(index: number, autoplay: boolean) {
     ++playRequest;
     current = (index + tracks.length) % tracks.length;
     const track = tracks[current];
@@ -108,7 +109,7 @@ export function musicPlayer(canvas, sound) {
 
   function updateVolumeControls() {
     for (const control of volumeControls) {
-      control.value = Math.round(audio.volume * 100);
+      control.value = String(Math.round(audio.volume * 100));
       control.setAttribute('aria-valuetext', control.value + '%');
     }
   }
@@ -130,9 +131,9 @@ export function musicPlayer(canvas, sound) {
     });
   }
   seek.addEventListener('input', () => { audio.currentTime = Number(seek.value); });
-  for (const [direction, offset] of [['previous', -1], ['next', 1]]) {
+  for (const [direction, offset] of [['previous', -1], ['next', 1]] as const) {
     for (const id of ['music-' + direction, 'music-mini-' + direction]) {
-      document.getElementById(id).addEventListener('click', () => select(current + offset, !audio.paused));
+      requireElement('#' + id).addEventListener('click', () => select(current + offset, !audio.paused));
     }
   }
   for (const event of ['timeupdate', 'durationchange', 'emptied']) audio.addEventListener(event, updateTime);
@@ -145,7 +146,7 @@ export function musicPlayer(canvas, sound) {
     showError();
     updatePlaybackControls();
   });
-  function open(x, y, trigger = canvas) {
+  function open(x: number, y: number, trigger: HTMLElement = canvas) {
     returnFocus = trigger;
     dialog.showModal();
     mini.hidden = true;
@@ -157,7 +158,7 @@ export function musicPlayer(canvas, sound) {
     const rect = miniOpen.getBoundingClientRect();
     open(rect.left + rect.width / 2, rect.top + rect.height / 2, miniOpen);
   });
-  mini.querySelector('#music-mini-dismiss').addEventListener('click', () => {
+  requireElement('#music-mini-dismiss', mini).addEventListener('click', () => {
     pause();
     mini.hidden = true;
     canvas.focus({preventScroll: true});
