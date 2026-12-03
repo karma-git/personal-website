@@ -200,6 +200,10 @@ function buildRoom() {
   for(let i=0;i<12;i++)box(pi,-.17+i*.026,.054,-.11,.015,.045,.02,'#c3aa67');
   const nas=group(top,-1.85,.39,-.07);box(nas,0,0,0,.63,.64,.65,ink);
   for(let i=0;i<4;i++){box(nas,-.224+i*.148,0,.337,.118,.51,.025,steel);box(nas,-.224+i*.148,.175,.352,.043,.018,.012,'#8de597');}
+  const phone=group(nas,0,.33,.06,-.12);
+  box(phone,0,0,0,.50,.032,.27,'#c4bcb4');
+  box(phone,0,.019,0,.482,.008,.252,'#141921');
+  label(phone,.012,.024,0,.415,.210,paint('#233854','#c6ecff',['▶'])).rotation.x=-Math.PI/2;
   // Low media console and freestanding television.
   const media=group(scene,1.23,0,-2.64);
   for(const x of [-1.72,1.72])box(media,x,.24,0,.16,.42,.66,ink);
@@ -251,9 +255,12 @@ function buildRoom() {
   for(const x of [-.76,.76])for(const z of [-.33,.33])box(table,x,.23,z,.09,.46,.09,ink);
   box(table,0,.49,0,1.86,.11,.93,wood);
   box(table,0,.50,0,1.88,.038,.95,'#b2825d');
-  const viewer=devices({camera,render,canvas,tvScreen:screenOff,snowboard,skateboard});
-  target(snowboard,()=>viewer.open('snow'),'Snowboard · Watch clip');
-  target(skateboard,()=>viewer.open('skate'),'Skateboard · Watch clip');
+  const viewer=devices({camera,render,canvas,tvScreen:screenOff,phone});
+  const showPhone=()=>viewer.open('phone');
+  target(phone,showPhone,'Phone · Clips');
+  target(snowboard,showPhone,'Snowboard · Watch clip');
+  const showLongboarding=()=>viewer.open('phone','skate');
+  target(skateboard,showLongboarding,'Skateboard · Watch clip');
   const rug=label(scene,sofa.position.x,.055,.65,3.9,2.68,check);rug.rotation.x=-Math.PI/2;rug.rotation.z=.06;
   // Drum stool with chrome legs in front of the laptops.
   const stool=group(scene,-1.76,0,.42);cyl(stool,0,.80,0,.46,.16,ink);
@@ -324,8 +331,9 @@ function buildRoom() {
     nisya:()=>cats.open('nisya'),
     mars:()=>cats.open('mars'),
     tv:showChannels,
-    snow:()=>viewer.open('snow'),
-    skate:()=>viewer.open('skate'),
+    phone:showPhone,
+    snow:showPhone,
+    skate:showLongboarding,
     desk:toggleDesk,
     reset:()=>{angle=.69;pitch=.50;render();},
   };

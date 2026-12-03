@@ -44,22 +44,6 @@ test('the room counts actions and only the first actual clip play', async ({page
     events.push([params.get('event'), params.get('locale'), params.get('clip')].filter(Boolean).join(':'));
     await route.fulfill({status: 204});
   });
-  await page.route('https://www.youtube.com/iframe_api', route => route.fulfill({
-    contentType: 'text/javascript',
-    body: `
-      window.YT = {
-        PlayerState: {PLAYING: 1},
-        Player: class {
-          constructor(iframe, options) {
-            window.setPlayerState = data => options.events.onStateChange({data});
-          }
-          destroy() {}
-        },
-      };
-      window.onYouTubeIframeAPIReady();
-    `,
-  }));
-  await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({status: 200, body: ''}));
   await page.route('https://s3.ht26.andrewhorbach.com/**', route => route.abort());
   await page.goto('/ru/');
   const room = page.frameLocator('iframe[title="Andrew’s interactive room"]');
@@ -74,19 +58,47 @@ test('the room counts actions and only the first actual clip play', async ({page
 
   await room.getByText('Room map', {exact: true}).click();
   await room.locator('#map-skate').click();
-  await expect(room.locator('#player iframe')).toHaveAttribute('src', /start=23.*enablejsapi=1/);
-  await expect.poll(() => canvas.evaluate(() => 'setPlayerState' in window)).toBe(true);
-  await canvas.evaluate(() => {
-    const setState = (window as Window & {setPlayerState(state: number): void}).setPlayerState;
-    setState(3);
-    setState(1);
-    setState(2);
-    setState(1);
+  await expect(room.getByRole('heading', {name: 'Ролики'})).toBeVisible();
+  const clip = room.locator('#player video');
+  const longboarding = room.getByRole('button', {name: /Longboarding in Mesa Geitonia/});
+  await expect(longboarding).toHaveAttribute('aria-pressed', 'true');
+  await expect(clip).toHaveAttribute('src', /limassol-longboarding-0000-0030\.mp4$/);
+  await expect(room.locator('#device-link')).toHaveAttribute('href', /t=23$/);
+  await expect.poll(() => events.slice()).toEqual(['cv_open:ru']);
+  await clip.evaluate(video => {
+    video.dispatchEvent(new Event('playing'));
+    video.dispatchEvent(new Event('playing'));
   });
   await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate']);
 
   await room.locator('#exit-device').click();
+  await expect(room.locator('#device-controls')).toBeHidden();
+  await room.getByText('Room map', {exact: true}).click();
+  await room.locator('#map-phone').click();
+  await expect(room.getByRole('heading', {name: 'Ролики'})).toBeVisible();
+  await expect(clip).toHaveAttribute('src', /tetnuldi-t2-0220-0300\.mp4$/);
+  await expect(clip).toHaveAttribute('preload', 'none');
+  await expect(room.locator('#device-link')).toHaveAttribute('href', /t=140$/);
+  await clip.evaluate(video => {
+    video.dispatchEvent(new Event('playing'));
+    video.dispatchEvent(new Event('playing'));
+  });
+  await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate', 'clip_play:ru:snow']);
+  await longboarding.click();
+  await expect(clip).toHaveAttribute('src', /limassol-longboarding-0000-0030\.mp4$/);
+  await expect(longboarding).toHaveAttribute('aria-pressed', 'true');
+  await room.locator('#exit-device').click();
+  await expect(clip).toHaveCount(0);
+  await expect(room.locator('#device-controls')).toBeHidden();
+
+  await room.getByText('Room map', {exact: true}).click();
+  await room.locator('#map-snow').click();
+  await expect(room.getByRole('heading', {name: 'Ролики'})).toBeVisible();
+  await expect(room.getByRole('button', {name: /Tetnuldi T2/})).toHaveAttribute('aria-pressed', 'true');
+  await expect(clip).toHaveAttribute('src', /tetnuldi-t2-0220-0300\.mp4$/);
+  await room.locator('#exit-device').click();
+  await expect(room.locator('#device-controls')).toBeHidden();
   await room.getByRole('link', {name: /Reading view/}).click();
   await expect(page).toHaveURL(/\/ru\/\?reading=1$/);
-  await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate', 'reading_view_open:ru']);
+  await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate', 'clip_play:ru:snow', 'reading_view_open:ru']);
 });

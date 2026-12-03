@@ -17,6 +17,7 @@ export default function Home() {
       <iframe
         title="Andrew’s interactive room"
         src={room}
+        allowFullScreen
         style={{position:'fixed',inset:0,display:'block',width:'100%',height:'100%',border:0}}
       />
     </>
