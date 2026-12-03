@@ -49,6 +49,8 @@ With [pre-commit](https://pre-commit.com/) installed, run `pre-commit install` o
 
 ## Room analytics
 
+The production Pages project and Analytics Engine binding are managed in the infrastructure repository under `terraform/cloudflare`.
+
 The Cloudflare Pages Function at `/api/events` writes to the `after_hours_events` Analytics Engine dataset. It counts CV opens in the MacBook, Reading View clicks from the room, and the first playback each time a clip is opened. Events contain the event name, room locale, and clip name where applicable. The application stores no visitor ID, IP address, or referrer with these events.
 
 Group the last seven days of activity using the Analytics Engine SQL API. Use the sampling weight to sum estimated event counts.
