@@ -1,4 +1,6 @@
 import type {Object3D, OrthographicCamera} from 'three';
+import {trackRoomEvent} from './analytics.js';
+import {onFirstYouTubePlay} from './youtube-playback.js';
 import {requireElement} from './dom.js';
 import * as T from './vendor/three.module.min.js';
 
@@ -25,6 +27,7 @@ export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}: De
   const el=(id: string)=>requireElement('#' + id);
   const screen=el('device-screen'),controls=el('device-controls'),broadcast=requireElement<HTMLAnchorElement>('#broadcast'),phone=el('phone');
   const objects={tv:tvScreen,snow:snowboard,skate:skateboard};
+  let stopObservingPlayback: (() => void) | undefined;
   let mode: DeviceKind | null = null;
   let index=0,progress=0,frame=0,ready=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -73,18 +76,27 @@ export function devices({camera,render,canvas,tvScreen,snowboard,skateboard}: De
     el('exit-device').focus();
     animate(1,()=>{
       ready=true;
-      const clip=kind === 'tv' ? undefined : clips[kind];
-      if(clip){
+      if(kind !== 'tv'){
+        const clip=clips[kind];
         const player=document.createElement('iframe');
         player.title=clip.label+' video on YouTube';player.allow='encrypted-media; picture-in-picture; fullscreen';
         player.allowFullscreen=true;player.referrerPolicy='strict-origin-when-cross-origin';
-        player.src='https://www.youtube-nocookie.com/embed/'+clip.id+'?playsinline=1&start='+clip.start;
+        const params = new URLSearchParams({
+          playsinline: '1',
+          start: String(clip.start),
+          enablejsapi: '1',
+          origin: location.origin,
+        });
+        player.src = 'https://www.youtube-nocookie.com/embed/' + clip.id + '?' + params;
         el('player').replaceChildren(player);phone.hidden=false;
+        stopObservingPlayback = onFirstYouTubePlay(player, () => trackRoomEvent({event: 'clip_play', clip: kind}));
       }else{screen.hidden=false;align();}
     });
   }
   function close(){
     if(!mode)return;
+    stopObservingPlayback?.();
+    stopObservingPlayback = undefined;
     ready=false;screen.hidden=phone.hidden=true;el('player').replaceChildren();
     animate(0,()=>{mode=null;controls.hidden=true;document.body.classList.remove('inspecting');canvas.focus({preventScroll:true});render();});
   }

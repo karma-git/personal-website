@@ -11,6 +11,7 @@
   "include": [
     "src",
     "*.ts",
-    "hosting/**/*.ts"
+    "hosting/**/*.ts",
+    "../../functions/**/*.ts"
   ]
 }

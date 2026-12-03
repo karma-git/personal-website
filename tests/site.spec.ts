@@ -35,3 +35,58 @@ test('inline code in the Razer reader uses the terminal palette', async ({page})
   await expect(inlineCode).toHaveCSS('background-color', 'rgb(25, 42, 58)');
   await expect(reader.locator('article pre code').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
+
+test('the room counts actions and only the first actual clip play', async ({page}) => {
+  const events: string[] = [];
+  await page.route('**/api/events?*', async route => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(route.request().method()).toBe('POST');
+    events.push([params.get('event'), params.get('locale'), params.get('clip')].filter(Boolean).join(':'));
+    await route.fulfill({status: 204});
+  });
+  await page.route('https://www.youtube.com/iframe_api', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `
+      window.YT = {
+        PlayerState: {PLAYING: 1},
+        Player: class {
+          constructor(iframe, options) {
+            window.setPlayerState = data => options.events.onStateChange({data});
+          }
+          destroy() {}
+        },
+      };
+      window.onYouTubeIframeAPIReady();
+    `,
+  }));
+  await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({status: 200, body: ''}));
+  await page.route('https://s3.ht26.andrewhorbach.com/**', route => route.abort());
+  await page.goto('/ru/');
+  const room = page.frameLocator('iframe[title="Andrew’s interactive room"]');
+  const canvas = room.locator('canvas');
+  await expect.poll(() => canvas.evaluate(element => typeof element.onpointermove)).toBe('function');
+
+  await room.getByText('Room map', {exact: true}).click();
+  await room.locator('#map-macbook').click();
+  await expect.poll(() => events.slice()).toEqual(['cv_open:ru']);
+  await page.keyboard.press('Escape');
+  await expect(room.locator('#cv-terminal')).toBeHidden();
+
+  await room.getByText('Room map', {exact: true}).click();
+  await room.locator('#map-skate').click();
+  await expect(room.locator('#player iframe')).toHaveAttribute('src', /start=23.*enablejsapi=1/);
+  await expect.poll(() => canvas.evaluate(() => 'setPlayerState' in window)).toBe(true);
+  await canvas.evaluate(() => {
+    const setState = (window as Window & {setPlayerState(state: number): void}).setPlayerState;
+    setState(3);
+    setState(1);
+    setState(2);
+    setState(1);
+  });
+  await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate']);
+
+  await room.locator('#exit-device').click();
+  await room.getByRole('link', {name: /Reading view/}).click();
+  await expect(page).toHaveURL(/\/ru\/\?reading=1$/);
+  await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate', 'reading_view_open:ru']);
+});

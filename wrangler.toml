@@ -1,0 +1,7 @@
+name = "andrewhorbach-website"
+pages_build_output_dir = "./sites/tech/build"
+compatibility_date = "2026-03-01"
+
+[[analytics_engine_datasets]]
+binding = "SITE_EVENTS"
+dataset = "after_hours_events"

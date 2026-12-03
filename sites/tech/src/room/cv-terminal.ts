@@ -1,3 +1,4 @@
+import {trackRoomEvent} from './analytics.js';
 import {requireElement} from './dom.js';
 import {jobSections, roles, russianRoles} from './employment.js';
 import {companyArt} from './company-art.js';
@@ -82,6 +83,7 @@ export function cvTerminal(canvas: HTMLCanvasElement) {
     open(x: number, y: number) {
       showList();
       dialog.showModal();
+      trackRoomEvent({event: 'cv_open'});
       const left = (innerWidth - dialog.offsetWidth) / 2;
       const top = (innerHeight - dialog.offsetHeight) / 2;
       dialog.style.transformOrigin = `${x - left}px ${y - top}px`;

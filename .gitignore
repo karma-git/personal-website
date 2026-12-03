@@ -7,6 +7,9 @@ node_modules/
 __pycache__/
 *.pyc
 
+# Wrangler local state
+.wrangler/
+
 # Playwright
 /test-results/
 /playwright-report/
