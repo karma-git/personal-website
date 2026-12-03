@@ -30,6 +30,18 @@ export const companyArt: Partial<Record<string, CompanyArt>> = {
       '#   # ##### #   #   #   ##### #   # #####',
     ],
   },
+  IntellectoKids: {
+    color: '#b8ccff',
+    website: 'https://intellectokids.com/',
+    industry: 'EdTech · Learning apps for kids',
+    lines: [
+      '##### #   #',
+      '  #   #  #',
+      '  #   ###',
+      '  #   #  #',
+      '##### #   #  IntellectoKids',
+    ],
+  },
   Gcore: {
     color: '#ffad83',
     website: 'https://gcore.com/',
