@@ -1,7 +1,7 @@
 ---
 title: Vagrant - DevOps Environment
 date: 2022-02-01
-description: Собрал Linux для людей
+description: A Linux box I built for everyday use.
 slug: vagrant-karma-linux
 authors: [a.horbach]
 tags: [vagrant, packer, ansible, linux, devops]
@@ -14,23 +14,23 @@ hide_table_of_contents: false
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-Буквально недавно [писал](/blog/selfmade-vagrant-box) про сборку `Vagrant`-а, **доделалъ** :tada:, в двух версиях:
+I recently [wrote about building a Vagrant box](../2022-01-28-self-vagrant-box.mdx), and I've finally finished it :tada:. It comes in two versions:
 
-- в серверной работаем через ssh
-- и gui, установлены разные desktop приложения :computer:
+- A server version you access over SSH.
+- A GUI version with desktop apps preinstalled :computer:.
 
 [![asciicast](https://asciinema.org/a/58jLHlUsCZA63uGjIClQcX5r0.svg)](https://asciinema.org/a/58jLHlUsCZA63uGjIClQcX5r0)
 
-:::info "Этапы"
+:::info "Build steps"
 
-- [Сборка Packer-ом](https://github.com/karma-git/playground/tree/master/environment/vagrant/build)
+- [Build with Packer](https://github.com/karma-git/playground/tree/master/environment/vagrant/build)
 - [Ansible](https://github.com/karma-git/playground/tree/master/ansible)
 - [Vagrant Cloud](https://app.vagrantup.com/karma-kit)
 - [Vagrantfile examples](https://github.com/karma-git/playground/tree/master/environment/vagrant/examples)
 
 :::
 
-Или схематично:
+Here's the same process as a diagram:
 
 ```mermaid
 sequenceDiagram
@@ -46,26 +46,26 @@ sequenceDiagram
   note over Packer: Releases the Vagrant box on Vagrant Cloud.
 ```
 
-## Установка на Windows
+## Installing on Windows
 
-Проверьте ресурсы вашей host OS:
+Check the resources available on your host OS:
 
 CPU
 ```powershell
 WMIC CPU Get DeviceID,NumberOfCores,NumberOfLogicalProcessors
 ```
-Версию OS и общий объем RAM:
+Look for the OS version and total RAM:
 ```powershell
 systeminfo |findstr /c:"OS Name" /c:"Total Physical Memory"
 ```
 ![img](./vagrant-windows.png)
 
-:::tip "Рекомедованные ресурсы"
+:::tip "Recommended resources"
 - 2 vpcu
 - 4Gi RAM
 :::
 
-Вам потребуется:
+You'll need:
 - [VirtualBox](https://www.virtualbox.org/wiki/Downloads)
 - [Vagrant](https://www.vagrantup.com/docs/installation)
 
@@ -76,7 +76,7 @@ systeminfo |findstr /c:"OS Name" /c:"Total Physical Memory"
 ### vbguest vagrant plugin
 
 :::danger
-У меня сработало лишь один раз :skull:
+This only worked once for me :skull:.
 :::
 
 ```shell
@@ -89,23 +89,23 @@ vagrant vbguest --do install
 
 ### ansible galaxy
 
-Используйте мой [пример](https://github.com/karma-git/playground/tree/master/environment/vagrant/examples/karma-kit-devops-gui) - Guest Additions установит ansible роль.
+Use [my example](https://github.com/karma-git/playground/tree/master/environment/vagrant/examples/karma-kit-devops-gui). The Ansible role installs Guest Additions.
 
 :::caution
 
-Гарантию, что у вас все сработает дать невозможно, но скорее всего понадобятся минимальные телодвижения.
+I can't promise it will work on every machine, but it should take very little tweaking.
 
 :::
 
-### Секретный вариант
+### The secret option
 
-Всегда можно погуглить / посмотреть ютуб на тему как сделать `Virtualbox` на весь экран :wink:
+You can always search the web or YouTube for how to make VirtualBox go full screen :wink:.
 
-Удачи и да прибудет с вами сила!
+Good luck, and may the Force be with you!
 
 :::tip
 
-Если не смотрели, исправьтесь:
+If you haven't seen this yet, now's your chance:
 
 <div className="video-wrapper">
   <iframe height="540" frameBorder="0" allowFullScreen width="50%" src="https://www.youtube.com/embed/n1F_MfLRlX0"></iframe>
@@ -124,7 +124,7 @@ vagrant vbguest --do install
 
 :::info Links
 
-Ссылки / Статьи которые помогли реализовать идею:
+Links and articles that helped me build this:
 
 <details>
 <summary>Links</summary>

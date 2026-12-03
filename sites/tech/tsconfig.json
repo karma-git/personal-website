@@ -2,12 +2,15 @@
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
     "baseUrl": ".",
+    "resolveJsonModule": true,
+    "strict": true,
     "types": [
       "@docusaurus/module-type-aliases"
     ]
   },
   "include": [
     "src",
-    "*.js"
+    "*.ts",
+    "hosting/**/*.ts"
   ]
 }

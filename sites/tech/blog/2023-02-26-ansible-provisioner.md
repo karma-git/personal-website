@@ -1,5 +1,5 @@
 ---
-title: "ansible provisioner для terraform"
+title: "Ansible as a Terraform provisioner"
 tags:
   - aws
   - gcp
@@ -8,20 +8,20 @@ tags:
 date: 2023-02-26
 ---
 
-# ansible provisioner для terraform
+# Ansible as a Terraform provisioner
 
-При использовании подхода IaC к развертыванию compute мощностей, происходит 2 этапа:
-- bootstrapping - это получение ресурсов по требованию (terraform код) у облачного провайдера
-- provisioning - это конфигурирование (как правило ОС) полученных ресурсов
+Provisioning compute with IaC has two stages:
+- Bootstrapping provisions resources from a cloud provider on demand using Terraform.
+- Provisioning configures the resources you created, usually at the OS level.
 
-**взято из статьи про** [`pl-engineering`](/blog/2022/10/22/pl-engineering)
+**From my [platform engineering post](./2022-10-22-pl-engineering.md).**
 
-Попробуем решить простую задачу - поднять виртуальную машину и установить на нее nginx
+Let's solve a simple problem: create a VM and install NGINX on it.
 
 
 ## common
 
-Общие ресурсы - локальные tf переменные и anisble playbook
+The two examples share Terraform locals and an Ansible playbook.
 
 ```terraform
 locals {
@@ -68,7 +68,7 @@ locals {
 
 ### 1. provider
 
-Сконфигурируем provider:
+Configure the provider:
 
 ```terraform
 provider "aws" {
@@ -79,7 +79,7 @@ provider "aws" {
 
 ### 2. data
 
-Инициализируем Data Sources, чтобы найти id стандартной VPC, подсети в этой vpc, а также id свежего AMI для ubuntu:
+Use data sources to look up the default VPC, its subnet, and a recent Ubuntu AMI:
 
 ```terraform
 data "aws_vpc" "default" {
@@ -108,7 +108,7 @@ data "aws_ami" "ubuntu" {
 
 ### 3. aws_security_group, aws_key_pair
 
-Создадим security group - сервер сможет слать любой траффик в интернет, а из публичного интернета будет доступ по 22 (ssh) и 80 (http) портам
+Create a security group. The server can send outbound traffic to the internet and accepts inbound connections on ports 22 (SSH) and 80 (HTTP).
 
 ```terraform
 resource "aws_security_group" "this" {
@@ -142,7 +142,7 @@ resource "aws_security_group" "this" {
 }
 ```
 
-Добавим публичную часть нашего ssh ключа в aws:
+Upload the public part of our SSH key to AWS:
 
 ```terraform
 resource "aws_key_pair" "this" {
@@ -198,8 +198,8 @@ resource "aws_instance" "this" {
 }
 ```
 
-1. Прежде чем прокатывать ansible-playbook, мы ждем пока облако (aws), скажет, что VM готова к использованию
-2. Прокатываем ansible-playbook, фактически это происходит с хоста, откуда мы выполняем `terraform apply`
+1. Wait until AWS says the VM is ready before running the Ansible playbook.
+2. Run the playbook from the machine that runs `terraform apply`.
 
 ## GCP
 
@@ -215,7 +215,7 @@ provider "google" {
 
 ### 2. google_compute_firewall, google_os_login_ssh_public_key
 
-Сделаем SA, и аналогичный aws-овской SG фаервол
+Create a service account and a firewall rule equivalent to the AWS security group:
 
 ```terraform
 data "google_client_openid_userinfo" "ahorbach" {}
@@ -239,7 +239,7 @@ resource "google_compute_firewall" "web" {
 }
 ```
 
-Добавим публичную часть нашего ssh ключа в gcp:
+Upload the public part of our SSH key to GCP:
 
 ```terraform
 resource "google_os_login_ssh_public_key" "this" {
@@ -251,7 +251,7 @@ resource "google_os_login_ssh_public_key" "this" {
 
 ### 3. google_compute_instance
 
-Запустим виртуальную машину:
+Start the VM:
 
 ```terraform
 resource "google_compute_instance" "this" {
@@ -303,9 +303,9 @@ resource "google_compute_instance" "this" {
 }
 ```
 
-## Выводы, ссылки
+## Takeaways and links
 
-- В разных облаках можно сконфигурировать ОС виртуальных машин при помощи одних и тех же ansible playbooks
-- Конфигурирование через ansible не всегда оправдано, есть и другие способы: сборку image-а через packer + ansible, и последующее использование этого образа. Либо configuration management утилиты, работающий по моделе pull (например `ansible-pull`)
-- ansible provisioner, это эквивалент команды `ansible-playbook --inventory '34.118.12.194,' --private-key ansible --user ansbile playbook.yml`, которую terraform запустит локально после `terraform apply`
-- Source code: https://github.com/karma-git/kb/tree/master/lessons/001, [кликабельная ссылка](https://github.com/karma-git/kb/tree/master/lessons/001)
+- You can configure VM operating systems across clouds using the same Ansible playbooks.
+- Other options include building an image with Packer and Ansible for reuse, or using pull-based configuration management such as `ansible-pull`.
+- The Ansible provisioner is equivalent to running `ansible-playbook --inventory '34.118.12.194,' --private-key ansible --user ansbile playbook.yml` locally after `terraform apply`.
+- [Source code](https://github.com/karma-git/kb/tree/master/lessons/001).

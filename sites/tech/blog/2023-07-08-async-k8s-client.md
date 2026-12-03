@@ -1,19 +1,19 @@
 ---
-title: "async kubernetes клиент для python"
+title: "An asynchronous Kubernetes client for Python"
 tags:
   - python
   - kubernetes
 date: 2023-07-08
 ---
 
-# async kubernetes клиент для python
+# An asynchronous Kubernetes client for Python
 
 
 <span id="_1"></span>
 
-## Проблематика
+## The problem
 
-При необходимости выполнить kubectl команду на большом числе кластеров это делается крайне медленно в цикле for, пример:
+Running the same kubectl command against many clusters in a sequential loop takes a long time. For example:
 
 ```shell
 for ctx in $(kubectl config view | yq '.contexts.[].name'); 
@@ -22,15 +22,15 @@ for ctx in $(kubectl config view | yq '.contexts.[].name');
 done
 ```
 
-## Решение
+## The solution
 
-Можно использовать асинхронный клиент на python:
+Use an asynchronous Kubernetes client in Python:
 
 ```shell
 pip3 install kubernetes_asyncio
 ```
 
-Создадим класс, который будет запускать задачи и дожидаться их отработки:
+Let's define a class that launches the tasks and waits for them to finish:
 ```python
 import asyncio
 from kubernetes_asyncio import client, config
@@ -46,7 +46,7 @@ class k8sAsyncTask:
 
     async def _task_runner(self, ctx):
         try:
-            # Загрузка конфигурации кластера
+            # Load the cluster configuration
             await config.load_kube_config(context=ctx)
 
             # use the context manager to close http sessions automatically
@@ -55,7 +55,7 @@ class k8sAsyncTask:
                 return ctx, result
 
         except Exception as e:
-            # Обработка ошибок, если необходимо
+            # Handle errors as needed
             print(f"Error in cluster {ctx}: {str(e)}")
             return ctx, None
 
@@ -66,16 +66,16 @@ class k8sAsyncTask:
             task = asyncio.create_task(self._task_runner(ctx))
             tasks.append(task)
 
-        # Ожидание завершения всех задач
+        # Wait for all tasks to finish
         completed_tasks = await asyncio.gather(*tasks)
-        # Преобразуем списки с результатами в словари
+        # Turn the lists of results into dictionaries
         zipped = dict(zip(self._ctxs, completed_tasks))
         result = {k: zipped[k][1] for k in zipped}
 
         return result
 ```
 
-Создадим задачу - просмотр ConfigMap с пользователями aws:
+Define a task that reads the ConfigMap containing the AWS users:
 
 ```python
 import yaml
@@ -89,7 +89,7 @@ async def k8s_get_aws_auth(api):
     return users_groups
 ```
 
-запуск задач и ожидание результата:
+Start the tasks and wait for the results:
 
 ```python
 CLUSTERS = ["dev", "prod"]
@@ -109,9 +109,9 @@ if __name__ == "__main__":
 
 Done
 
-## Вывод
-- при условии большого числа кластеров, adhoc задачи можно выполнять быстрее
+## Takeaway
+- With many clusters, running ad hoc tasks concurrently can save time.
 
-## Cсылки
+## Links
 - [kubernetes_asyncio](https://github.com/tomplus/kubernetes_asyncio)(https://github.com/tomplus/kubernetes_asyncio)
 

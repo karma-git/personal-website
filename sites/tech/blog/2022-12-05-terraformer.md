@@ -12,21 +12,21 @@ hide_table_of_contents: false
 
 # title
 
-## Описание
+## What it does
 
 https://github.com/GoogleCloudPlatform/terraformer
 
-**Terraformer** - тулза преобразующая существующие облачные ресурсы в `terraform код`. Может быть полезна в различных кейсах, например: при обучении aws-у и terraform-у - создали ресурсы через console по курсу, а потом дампнули это в terraform код. Либо более классический кейс - описываете существующую инфраструктуру в IaC.
+**Terraformer** turns existing cloud resources into Terraform code. It's useful when you're learning AWS and Terraform and want to export resources you created in the console for a course. It's also handy when bringing existing infrastructure under IaC.
 
-## Использование
+## Usage
 
 :::info
 
-запустить получилось вот так, но это вряд ли best practices
+Here's what worked for me. I wouldn't call it best practice.
 
 :::
 
-Экспортируем креды доступа к aws-apo
+Export the AWS API credentials.
 
 ```shell
 export AWS_DEFAULT_PROFILE=my-profile  # ~/.aws/credentials
@@ -34,7 +34,7 @@ export AWS_ACCESS_KEY_ID=id
 export AWS_SECRET_ACCESS_KEY=key
 ```
 
-Так же нам нужен tf провайдер `aws`:
+You'll also need the Terraform `aws` provider:
 
 ```hcl
 terraform {
@@ -49,10 +49,10 @@ terraform {
 }
 ```
 
-Инициализируем провайдер, запускаем terraformer и натравливаем на нужный нам aws ресурс
+Initialize the provider, then run Terraformer against the AWS resource you want to import.
 
 ```shell
-terraform init # инициализируем провайдер в директорию ./.terraform
+terraform init # Initialize the provider in ./.terraform
 terraformer import aws --resources=route53 --regions=us-east-1 --profile my-profile
 terraformer import aws --resources=route53 --regions=us-east-1 --profile my-profile --filter="Type=route53_zone;Name=tags.Name;Value=my.example.com"
 ```

@@ -1,43 +1,43 @@
 ---
-title: AWS Free Tier и Packer Tutorial
+title: AWS Free Tier and a Packer Tutorial
 date: 2022-01-30
-description: Используете AWS Free Tier? Настроили Billing Alarms?
+description: Using the AWS Free Tier? Have you set up billing alarms?
 slug: aws-ebs-snapshot
 authors: [a.horbach]
 tags: [aws, cloud, packer, billing]
 hide_table_of_contents: false
 ---
-# AWS Free Tier и Packer Tutorial
+# AWS Free Tier and a Packer Tutorial
 
-# Предыстория
+## Background
 
-Когда я только знакомился с AWS по youtube плейлисту, я смастерил `VPC` в двух `AZ` с несколькими подсетями. Один из типов подсетей был private - с `nat-gateway`, в курсах забыли сказать, что они не входят во фритир. За пару дней за 2 гейта накапало около **$6**. Было обидно, я поставил биллинг аларм.
+When I was learning AWS from a YouTube playlist, I built a VPC across two Availability Zones with several subnets. The private subnets used NAT gateways. The course never mentioned that NAT gateways were outside the Free Tier. The two gateways cost me about **$6** in a couple of days. That stung, so I set up a billing alarm.
 
 :::info #!NOTE
-Тот самый курс от [Курс ADV-IT](https://www.youtube.com/watch?v=8jbx8O3wuLg&list=PLg5SS_4L6LYsxrZ_4xE_U95AtGsIB96k9)
+Here's the [ADV-IT course](https://www.youtube.com/watch?v=8jbx8O3wuLg&list=PLg5SS_4L6LYsxrZ_4xE_U95AtGsIB96k9).
 :::
 
-# История
+## What happened
 
-Совсем недавно я учился (на котиках) созданию артефактов с помощью [packer](/blog/selfmade-vagrant-box). После тренировки в AWS я со спокойной душой в console нужного региона убил все `AMI` и пошел дальше.
+I had recently been [learning to build artifacts with Packer](../2022-01-28-self-vagrant-box.mdx). After experimenting on AWS, I deleted all the AMIs in the relevant region through the console and moved on.
 
-Неделю спустя в почте заметил очередное письмо от AWS (мне иногда на личный gmail аккаунт приходят от них billing репорты, всегда пустые, и приглашения не [re:invent](https://reinvent.awsevents.com/)).
+A week later I saw another email from AWS. My personal Gmail sometimes gets billing reports from them, usually empty, and invitations to [re:Invent](https://reinvent.awsevents.com/).
 
 ![alert](./aws-ebs-snapshot-warn.png)
 
-Увидел что я потратил 85% _"фри-тирного"_ места под снэпшоты ebs дисков.
+I'd used 85% of my Free Tier allowance for EBS snapshots.
 
 :::info
-[AWS Free Tier](https://aws.amazon.com/free/) - тут можно прочитать сколько вам в месяц выделяется того или иного ресурса бесплатно в рамках фри-тира.
+The [AWS Free Tier page](https://aws.amazon.com/free/) lists the monthly allowances for each resource.
 :::
 
-Ага - из-за негодяя `packer`-а помимо `AMI`-шек создаются еще и такие сущности.
+It turns out Packer had created these snapshots alongside the AMIs.
 
 ![snapshots](./aws-console.png)
 
-:::tip Мораль
-- пермым делом во фри-тире сделайте не рутового пользователя, вторым настройте [биллинг алерты](https://www.youtube.com/watch?v=XNeAH4dch0g) (я бы поставил трешхолд на 50% - в моем случае бюджет таял быстро).
-- Авторам видео / гайдлайнов, конечно, стоило бы указывать, что это не входит во фри-тир - или входит, но слабые лимиты.
+:::tip Lessons learned
+- Start by setting up a non-root identity. Then set up [billing alerts](https://www.youtube.com/watch?v=XNeAH4dch0g). I'd pick a 50% threshold because I burned through my allowance fast.
+- If you're writing a tutorial, call out which resources fall outside the Free Tier and which have tight limits.
 :::
 
 <!--truncate-->

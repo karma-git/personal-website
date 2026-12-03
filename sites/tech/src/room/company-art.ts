@@ -1,4 +1,11 @@
-export const companyArt = {
+interface CompanyArt {
+  industry: string;
+  website: string;
+  color: string;
+  lines: string[];
+}
+
+export const companyArt: Partial<Record<string, CompanyArt>> = {
   Exness: {
     color: '#ffde02',
     website: 'https://www.exness.com/',

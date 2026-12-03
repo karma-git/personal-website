@@ -1,23 +1,23 @@
-// @ts-check
+import type {Config} from '@docusaurus/types';
+import type {Options, ThemeConfig} from '@docusaurus/preset-classic';
+import {themes as prismThemes} from 'prism-react-renderer';
 
-const { themes: prismThemes } = require('prism-react-renderer');
 const gitOrg = 'karma-git';
 const gitRepoName = 'kb-v2';
 
-/** @type {() => Promise<import('@docusaurus/types').Config>} */
-async function createConfig() {
+export default async function createConfig(): Promise<Config> {
   const remarkMath = (await import('remark-math')).default;
   const rehypeKatex = (await import('rehype-katex')).default;
   const remarkEmoji = (await import('remark-emoji')).default;
 
-  /** @type {import('@docusaurus/types').Config} */
-  const config = {
+  return {
     title: 'Andrew Horbach',
     tagline: 'An inspired DevOps | Platform | SRE Engineer',
     favicon: 'img/favicon.ico',
 
     url: 'https://www.andrewhorbach.com',
     baseUrl: '/',
+    staticDirectories: ['static', '.room-build'],
 
     organizationName: 'karma-git',
     projectName: 'kb-v2',
@@ -43,8 +43,10 @@ async function createConfig() {
       },
     ],
 
+    themes: ['@docusaurus/theme-mermaid'],
+
     plugins: [
-      require.resolve('./retired-articles-plugin'),
+      './retired-articles-plugin.ts',
       ['@docusaurus/plugin-client-redirects', {
         redirects: [
           { from: '/tech', to: '/blog' },
@@ -69,8 +71,7 @@ async function createConfig() {
     presets: [
       [
         'classic',
-        /** @type {import('@docusaurus/preset-classic').Options} */
-        ({
+        {
           docs: false,
           blog: {
             blogTitle: 'Tech Blog',
@@ -83,49 +84,42 @@ async function createConfig() {
           theme: {
             customCss: './src/css/custom.css',
           },
-        }),
+        } satisfies Options,
       ],
     ],
 
-    themeConfig:
-      /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
-      ({
-        navbar: {
-          title: 'Andrew Horbach',
-          logo: {
-            alt: '',
-            src: 'img/logo.svg',
+    themeConfig: {
+      navbar: {
+        title: 'Andrew Horbach',
+        logo: {
+          alt: '',
+          src: 'img/logo.svg',
+        },
+        items: [
+          { to: '/blog', label: 'Tech Blog', position: 'left' },
+          { to: '/cv', label: 'CV', position: 'left' },
+          { type: 'localeDropdown', position: 'right' },
+        ],
+      },
+      footer: {
+        style: 'dark',
+        links: [
+          {
+            title: 'Community',
+            items: [
+              { label: 'Telegram', href: 'https://t.me/a_horbach' },
+              { label: 'LinkedIn', href: 'https://www.linkedin.com/in/a-horbach/' },
+              { label: 'Channel', href: 'https://t.me/devopsi' },
+            ],
           },
-          items: [
-            { to: '/blog', label: 'Tech Blog', position: 'left' },
-            { to: '/cv', label: 'CV', position: 'left' },
-          ],
-        },
-        footer: {
-          style: 'dark',
-          links: [
-            {
-              title: 'Community',
-              items: [
-                { label: 'Telegram', href: 'https://t.me/a_horbach' },
-                { label: 'LinkedIn', href: 'https://www.linkedin.com/in/a-horbach/' },
-                { label: 'Channel', href: 'https://t.me/devopsi' },
-              ],
-            },
-          ],
-          copyright: `Copyright © ${new Date().getFullYear()} Andrew Horbach. Built with Docusaurus.`,
-        },
-        prism: {
-          theme: prismThemes.github,
-          darkTheme: prismThemes.dracula,
-          additionalLanguages: ['ruby', 'hcl', 'yaml', 'powershell', 'toml', 'bash'],
-        },
-      }),
+        ],
+        copyright: `Copyright © ${new Date().getFullYear()} Andrew Horbach. Built with Docusaurus.`,
+      },
+      prism: {
+        theme: prismThemes.github,
+        darkTheme: prismThemes.dracula,
+        additionalLanguages: ['ruby', 'hcl', 'yaml', 'powershell', 'toml', 'bash'],
+      },
+    } satisfies ThemeConfig,
   };
-
-  config.themes = ['@docusaurus/theme-mermaid'];
-
-  return config;
 }
-
-module.exports = createConfig;

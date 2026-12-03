@@ -1,16 +1,37 @@
+import type {SceneTools} from './scene-types.js';
+import type {Group, Mesh, Object3D, OrthographicCamera, Vector3} from 'three';
+import {requireElement} from './dom.js';
 import * as T from './vendor/three.module.min.js';
+
+interface CatModel {
+  name: string;
+  perch: Group;
+  head: Group;
+  tailPivot: Group;
+  body: Mesh;
+}
+
+interface CatViewerOptions {
+  canvas: HTMLCanvasElement;
+  camera: OrthographicCamera;
+  render(): void;
+  perches: Record<string, CatModel>;
+  available(): boolean;
+}
 
 const cats = [
   {name:'Anissa (Nisya)', id:'nisya', fur:'#322723', markings:'#915638', cheek:'#875742', x:-2.48, side:-1},
   {name:'Marcel (Mars)', id:'mars', fur:'#65574d', markings:'#312924', cheek:'#a28d71', x:2.48, side:1},
-];
+] as const;
 
-export function catPerches(desk, {group, box, cyl, mesh, target}, open) {
+type CatId = (typeof cats)[number]['id'];
+
+export function catPerches(desk: Object3D, {group, box, cyl, mesh, target}: Pick<SceneTools, 'group' | 'box' | 'cyl' | 'mesh' | 'target'>, open: (id: CatId) => void): Record<string, CatModel> {
   return Object.fromEntries(cats.map(cat => {
     const perch = group(desk, cat.x, .37, .04);
     box(perch, -cat.side*.18, -.41, 0, .22, .15, .16, '#28292b');
     cyl(perch, -cat.side*.10, -.23, 0, .041, .36, '#242529').rotation.z = -cat.side*.6;
-    const ellipsoid = (parent,x,y,z,width,height,depth,color) => {
+    const ellipsoid = (parent: Object3D,x: number,y: number,z: number,width: number,height: number,depth: number,color: string) => {
       const part = mesh(parent,new T.SphereGeometry(1,16,12),color,x,y,z);
       part.scale.set(width,height,depth);
       return part;
@@ -67,15 +88,18 @@ export function catPerches(desk, {group, box, cyl, mesh, target}, open) {
   }));
 }
 
-export function catViewer({canvas,camera,render,perches,available}) {
-  const controls=document.querySelector('#cat-controls');
-  const name=controls.querySelector('h2');
-  const pet=controls.querySelector('#pet-cat');
-  const status=controls.querySelector('#cat-status');
-  const heart=controls.querySelector('.cat-heart');
+export function catViewer({canvas,camera,render,perches,available}: CatViewerOptions) {
+  const controls=requireElement('#cat-controls');
+  const name=requireElement('h2', controls);
+  const pet=requireElement('#pet-cat', controls);
+  const status=requireElement('#cat-status', controls);
+  const heart=requireElement('.cat-heart', controls);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const focus=new T.Vector3(), viewpoint=new T.Vector3();
-  let context,purrSource,selected,progress=0,frame=0,lastPet=-Infinity,closing=false;
+  let context: AudioContext | undefined;
+  let purrSource: AudioBufferSourceNode | null = null;
+  let selected: CatModel | null = null;
+  let progress=0,frame=0,lastPet=-Infinity,closing=false;
 
   function purr() {
     try {
@@ -123,10 +147,11 @@ export function catViewer({canvas,camera,render,perches,available}) {
     purr();
   }
 
-  function animate(destination) {
+  function animate(destination: number) {
     cancelAnimationFrame(frame);
     const start=performance.now(), initial=progress;
-    function tick(now) {
+    function tick(now: number) {
+      if (!selected) return;
       const elapsed=Math.min(1,(now-start)/(reduced.matches?1:520));
       progress=T.MathUtils.lerp(initial,destination,elapsed*elapsed*(3-2*elapsed));
       const reaction=Math.max(0,1-(now-lastPet)/900);
@@ -166,12 +191,12 @@ export function catViewer({canvas,camera,render,perches,available}) {
   }
 
   pet.addEventListener('click',stroke);
-  controls.querySelector('#leave-cat').addEventListener('click',close);
+  requireElement('#leave-cat', controls).addEventListener('click',close);
   window.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&selected)close();
   });
   return {
-    open(id) {
+    open(id: CatId) {
       if(selected||!available())return;
       selected=perches[id];
       name.textContent=selected.name;
@@ -185,7 +210,7 @@ export function catViewer({canvas,camera,render,perches,available}) {
     stroke,
     get active(){return !!selected;},
     get perch(){return selected?.perch;},
-    pose(aspect,roomView,roomFocus) {
+    pose(aspect: number,roomView: number,roomFocus: Vector3) {
       if(!selected)return;
       selected.perch.getWorldPosition(focus);
       focus.y+=.21;

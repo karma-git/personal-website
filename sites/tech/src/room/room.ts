@@ -1,3 +1,4 @@
+import {requireElement} from './dom.js';
 import {catPerches,catViewer} from './cats.js';
 import {afterHoursPoster,profileBoard} from './profile-board.js';
 import {filmGear} from './film-gear.js';
@@ -6,9 +7,24 @@ import {devices} from './devices.js';
 import {blogTerminal} from './blog-terminal.js';
 import {cvTerminal} from './cv-terminal.js';
 import {musicPlayer} from './music-player.js';
+import type {Paint} from './scene-types.js';
 
-const canvas=document.querySelector('canvas'), status=document.querySelector('#status');
-const music=musicPlayer(canvas,document.querySelector('#sound'));
+interface RoomPointer {
+  id: number;
+  x: number;
+  y: number;
+  angle: number;
+  pitch: number;
+  moved: boolean;
+}
+
+interface RoomTarget {
+  action(): void;
+  title: string;
+}
+
+const canvas=requireElement<HTMLCanvasElement>('canvas'), status=requireElement('#status');
+const music=musicPlayer(canvas,requireElement<HTMLButtonElement>('#sound'));
 try { buildRoom(); } catch(error) {
   console.error(error);
   status.textContent='3D unavailable on this device. Open Reading view to explore the site.';
@@ -22,31 +38,36 @@ function buildRoom() {
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.28;
   const scene=new T.Scene(), camera=new T.OrthographicCamera();
-  const colors=new Map();
-  function material(value) {
-    if(typeof value !== 'string') return value;
-    if(!colors.has(value)) colors.set(value,new T.MeshStandardMaterial({color:value,roughness:.72}));
-    return colors.get(value);
+  const colors = new Map<string, T.MeshStandardMaterial>();
+  function material(value: string | T.Material): T.Material {
+    if (typeof value !== 'string') return value;
+    const cached = colors.get(value);
+    if (cached) return cached;
+    const color = new T.MeshStandardMaterial({color: value, roughness: .72});
+    colors.set(value, color);
+    return color;
   }
-  function mesh(parent,geometry,color,x,y,z) {
+  function mesh(parent: T.Object3D,geometry: T.BufferGeometry,color: string | T.Material,x: number,y: number,z: number) {
     const m=new T.Mesh(geometry,material(color));
     m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
   }
-  function box(p,x,y,z,w,h,d,c){return mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);}
-  function group(p,x,y,z,rotation=0){const g=new T.Group();p.add(g);g.position.set(x,y,z);g.rotation.y=rotation;return g;}
-  function cyl(p,x,y,z,r,h,c){return mesh(p,new T.CylinderGeometry(r,r,h,18),c,x,y,z);}
-  function label(p,x,y,z,w,h,draw) {
+  function box(p: T.Object3D,x: number,y: number,z: number,w: number,h: number,d: number,c: string | T.Material){return mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);}
+  function group(p: T.Object3D,x: number,y: number,z: number,rotation=0){const g=new T.Group();p.add(g);g.position.set(x,y,z);g.rotation.y=rotation;return g;}
+  function cyl(p: T.Object3D,x: number,y: number,z: number,r: number,h: number,c: string | T.Material){return mesh(p,new T.CylinderGeometry(r,r,h,18),c,x,y,z);}
+  function label(p: T.Object3D,x: number,y: number,z: number,w: number,h: number,draw: Paint) {
     const cv=document.createElement('canvas');cv.width=768;cv.height=Math.max(100,Math.round(768*h/w));
-    const ctx=cv.getContext('2d');ctx.scale(cv.width/768,cv.height/(768*h/w));draw(ctx,768,768*h/w);
+    const ctx=cv.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+    ctx.scale(cv.width/768,cv.height/(768*h/w));draw(ctx,768,768*h/w);
     const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
     const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,toneMapped:false}));m.position.set(x,y,z);p.add(m);return m;
   }
-  function paint(bg,ink,lines) {return (c,w,h)=>{
+  function paint(bg: string,ink: string,lines: string[]): Paint {return (c,w,h)=>{
     c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=ink;c.textBaseline='middle';
     c.font='900 italic '+Math.min(h*.72/lines.length,w/(Math.max(...lines.map(s=>s.length))*.61))+'px sans-serif';
     lines.forEach((s,i)=>c.fillText(s,w*.06,h*(i+.55)/lines.length,w*.90));
   };}
-  function check(c,w,h){const tile=w/18;for(let i=0;i<18;i++)for(let j=0;j<h/tile;j++){c.fillStyle=(i+j)%2?'#222225':'#ece4d3';c.fillRect(i*tile,j*tile,tile+1,tile+1);}}
+  function check(c: CanvasRenderingContext2D,w: number,h: number){const tile=w/18;for(let i=0;i<18;i++)for(let j=0;j<h/tile;j++){c.fillStyle=(i+j)%2?'#222225':'#ece4d3';c.fillRect(i*tile,j*tile,tile+1,tile+1);}}
   const ink='#222429',steel='#4d5356',cream='#d8cdad',red='#aa3b36',wood='#946647';
   const roomCenter = .94;
   const roomWidth = 12.18;
@@ -75,10 +96,10 @@ function buildRoom() {
   box(liftControl,0,0,0,.46,.17,.19,ink);
   label(liftControl,0,.004,.098,.42,.14,paint('#252633','#e4d7ff',['↕  HEIGHT']));
 
-  const clickTargets=[];
-  function target(object,action,title){object.userData={action,title};clickTargets.push(object);}
+  const clickTargets: T.Object3D[]=[];
+  function target(object: T.Object3D,action: () => void,title: string){object.userData={action,title};clickTargets.push(object);}
   const textureLoader=new T.TextureLoader();
-  function loadPanelImage(parent,x,y,z,width,height,url,background){
+  function loadPanelImage(parent: T.Object3D,x: number,y: number,z: number,width: number,height: number,url: string,background: string){
     const backing=label(parent,x,y,z,width,height,(ctx,w,h)=>{
       ctx.fillStyle=background;
       ctx.fillRect(0,0,w,h);
@@ -98,18 +119,18 @@ function buildRoom() {
     },undefined,()=>{});
   }
   const pinboard=group(scene,-2.36,3.10,-3.43);
-  const pinboardControls=document.querySelector('#pinboard-controls');
-  const leavePinboard=document.querySelector('#leave-pinboard');
+  const pinboardControls=requireElement('#pinboard-controls');
+  const leavePinboard=requireElement('#leave-pinboard');
   let pinboardActive=false, pinboardZoom=0, pinboardFrame=0;
   const firstProfileTarget=clickTargets.length;
   profileBoard(pinboard, {group,box,cyl,label,loadPanelImage,target,zoom:openPinboard,isZoomed:()=>pinboardZoom===1});
   const profileTargets=clickTargets.slice(firstProfileTarget);
 
-  function animatePinboard(destination, done) {
+  function animatePinboard(destination: number, done?: () => void) {
     cancelAnimationFrame(pinboardFrame);
     const start=performance.now(), initial=pinboardZoom;
     const duration=matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 560;
-    function tick(now) {
+    function tick(now: number) {
       const elapsed=Math.min(1,(now-start)/duration);
       pinboardZoom=T.MathUtils.lerp(initial,destination,elapsed*elapsed*(3-2*elapsed));
       render();
@@ -145,7 +166,7 @@ function buildRoom() {
   const cv=cvTerminal(canvas),blog=blogTerminal(canvas);
   const perches=catPerches(top,{group,box,cyl,mesh,target},id=>cats.open(id));
   const cats=catViewer({canvas,camera,render,perches,available:()=>!viewer.active&&!pinboardActive});
-  function laptop(x,body,mac) {
+  function laptop(x: number,body: string,mac: boolean) {
     const g=group(top,x,.105,.15,mac?-.15:.12);
     box(g,0,0,0,1.13,.052,.77,body);
     for(let i=0;i<4;i++)for(let j=0;j<11;j++)box(g,-.44+j*.088,.033,-.18+i*.072,.070,.012,.046,mac?ink:'#477753');
@@ -159,7 +180,7 @@ function buildRoom() {
   }
   const razerScreen=laptop(-.77,ink,false);
   const macbookScreen=laptop(.61,'#b6b9bb',true);
-  function openLaptop(screen,terminal){
+  function openLaptop(screen: T.Object3D,terminal: {open(x: number, y: number): void}){
     const rect=canvas.getBoundingClientRect();
     const point=screen.getWorldPosition(new T.Vector3()).project(camera);
     terminal.open(rect.left+(1+point.x)*rect.width/2,rect.top+(1-point.y)*rect.height/2);
@@ -193,7 +214,7 @@ function buildRoom() {
   box(ps,0,.32,.21,.08,.026,.008,'#60a9e3');
   const pad=group(media,.82,.99,.31);box(pad,0,0,0,.35,.08,.18,cream);for(const x of [-.13,.13])box(pad,x,-.008,.07,.095,.08,.16,cream).rotation.y=x;
   // Shaped decks with rounded tips, trucks, wheels and bindings.
-  function board(x,y,length,width,angle,snow) {
+  function board(x: number,y: number,length: number,width: number,angle: number,snow: boolean) {
     const g=group(scene,x,y,-3.37);g.rotation.z=angle;
     const s=new T.Shape(),r=width/2,a=length/2-r;
     s.moveTo(-r,-a);s.absarc(0,-a,r,Math.PI,2*Math.PI,false);s.lineTo(r,a);s.absarc(0,a,r,0,Math.PI,false);s.closePath();
@@ -240,7 +261,8 @@ function buildRoom() {
   Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sun.shadow.normalBias=.018;scene.add(sun);
   const rim=new T.PointLight('#eb7374',30,10);rim.position.set(3.8,3,-1.4);scene.add(rim);
   const sittingHeight=1.55,standingHeight=2.12;
-  let angle=.69,pitch=.50,desiredHeight=sittingHeight,pointer=null;
+  let angle=.69,pitch=.50,desiredHeight=sittingHeight;
+  let pointer: RoomPointer | null = null;
   let liftFrame=0;
   function toggleDesk(){
     desiredHeight=desiredHeight===sittingHeight?standingHeight:sittingHeight;
@@ -272,8 +294,16 @@ function buildRoom() {
     camera.lookAt(focus);viewer.pose(aspect,view,roomCenter);cats.pose(aspect,view,focus);renderer.render(scene,camera);viewer.align();
   }
   const ray=new T.Raycaster();
-  function hit(e){const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
-    let obj=ray.intersectObjects(cats.active?[cats.perch]:pinboardActive?profileTargets:clickTargets,true)[0]?.object;while(obj&&!obj.userData.action)obj=obj.parent;return obj?.userData;}
+  // Chrome sends trackpad pinches as Ctrl+wheel events on the room canvas.
+  canvas.addEventListener('wheel',event=>{
+    if(event.ctrlKey)event.preventDefault();
+  },{passive:false});
+  function hit(e: PointerEvent): RoomTarget | undefined{const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
+    const perch = cats.perch;
+    const targets = perch ? [perch] : pinboardActive ? profileTargets : clickTargets;
+    let obj: T.Object3D | null | undefined = ray.intersectObjects(targets, true)[0]?.object;
+    while (obj && !obj.userData.action) obj = obj.parent;
+    return obj?.userData as RoomTarget | undefined;}
   canvas.onpointerdown=e=>{if(viewer.active||(pinboardActive&&pinboardZoom!==1))return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(viewer.active||cats.active)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.moved ||= Math.hypot(dx,dy)>5;
@@ -282,8 +312,8 @@ function buildRoom() {
   canvas.onpointerup=e=>{if(pointer&&!pointer.moved){const item=hit(e);if(cats.active){if(item)cats.stroke();}else item?.action();}pointer=null;};
   canvas.onpointercancel=()=>{pointer=null;};
   canvas.onpointerleave=()=>{status.textContent='';};
-  const map=document.querySelector('#room-map');
-  const mapToggle=map.querySelector('summary');
+  const map=requireElement<HTMLDetailsElement>('#room-map');
+  const mapToggle=requireElement('summary', map);
   const actions={
     ipod:()=>openLaptop(ipod,music),
     macbook:()=>openLaptop(macbookScreen,cv),
@@ -298,14 +328,14 @@ function buildRoom() {
     reset:()=>{angle=.69;pitch=.50;render();},
   };
   for(const [name,action] of Object.entries(actions)){
-    document.querySelector('#map-'+name).addEventListener('click',()=>{
+    requireElement('#map-'+name).addEventListener('click',()=>{
       map.open=false;
       canvas.focus({preventScroll:true});
       if(!viewer.active&&!pinboardActive&&!cats.active)action();
     });
   }
   document.addEventListener('pointerdown',event=>{
-    if(map.open&&!map.contains(event.target))map.open=false;
+    if(map.open&&event.target instanceof Node && !map.contains(event.target))map.open=false;
   });
   map.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&map.open){

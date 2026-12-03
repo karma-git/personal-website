@@ -1,26 +1,26 @@
 ---
-title: "Автоматизация настройки окружения macOS с помощью Ansible-Pull"
+title: "Automating macOS setup with Ansible Pull"
 tags:
   - gitops
   - ansible
 date: 2023-06-24
 ---
 
-# Автоматизация настройки окружения macOS с помощью Ansible-Pull
+# Automating macOS setup with Ansible Pull
 
 
-## Проблематика
+## The problem
 
-Последние 3 года я использую macos, на двух работах у меня уже 5 замена ноутбуков и каждый раз переезд дается не просто, потому что второго личного ноута у меня нет :)
+I've been using macOS for three years and I'm on my fifth laptop replacement across two jobs. Moving to a new one is always a bit of a hassle, especially without a spare personal laptop :)
 
-Подход со снэпшотами (Time Machine) мне не очень нравится, мне кажется что удачная идея относится к своей рабочей машине как и к серверам - стараться сделать из нее "stateless" историю, а все настройки производить через **IaC**
+I'm not keen on restoring from Time Machine snapshots. I like treating my workstation more like a server: keep it as stateless as practical and configure it with **IaC**.
 
-## Решение
+## The setup
 
-В итоге получилась очень простая схема:
+I ended up with a simple setup:
 
-1. На локальной машине через cron запускается `ansible-pull -U https://github.com/kb play.yml`
-2. **ansible** клонирует репозиторий, и выполняет плейбук по указанному пути (в моем случае плейбук раскатывается по localhost)
+1. A local cron job runs `ansible-pull -U https://github.com/kb play.yml`.
+2. **Ansible** clones the repository and runs the playbook at the specified path. In my setup it applies to localhost.
 
 ```mermaid
 graph TD
@@ -36,11 +36,11 @@ R --> A
 A -- apply ansible on machine--> U
 ```
 
-## Вывод
-- описание своего рабочего окружения в **IaC** (софт,gui приложения,конфиги) кажется отличной идеей "на будущее"
-- крайне удобно работать с **IaC** по **GitOps** подходу - когда конфигурации сами применяются и поддерживают желаемое состояние (*в ansible конечно не настоящий GitOps, скорее автоматизация*)
+## Takeaways
+- Keeping my workstation setup in **IaC**, including software, GUI apps, and config files, feels like a good investment.
+- It's convenient to apply **IaC** in a **GitOps** style, with configuration applied automatically to maintain the desired state. Here Ansible provides the automation without a full GitOps controller.
 
-## Cсылки
+## Links
 - [github ansible role macos-env](https://github.com/karma-git/kb/tree/master/ansible/roles/macos-env)
 - [ansible-pull docs](https://docs.ansible.com/ansible/latest/cli/ansible-pull.html)
 - [ansible gitops](https://www.ansible.com/blog/ops-by-pull-request-an-ansible-gitops-story)

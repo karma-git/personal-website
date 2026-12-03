@@ -6,8 +6,8 @@ One Docusaurus app in `sites/tech`. Run `task dev` and `task build` from the roo
 
 - All React components in `src/` must use `.tsx` extension
 - Props should have explicit TypeScript interfaces
-- Do NOT convert `docusaurus.config.js` or `sidebars.js` to TypeScript — Docusaurus resolves these as CJS at build time and TS support there is limited
-- `babel.config.js` stays as JS
+- Use TypeScript for `docusaurus.config.ts` and `sidebars.ts`
+- Use the built-in Docusaurus Babel preset. Add custom Babel configuration only when the project needs to override it.
 
 ---
 

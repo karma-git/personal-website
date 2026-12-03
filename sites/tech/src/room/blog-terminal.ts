@@ -1,7 +1,8 @@
-export function blogTerminal(canvas) {
-  const dialog = document.querySelector('#blog-terminal');
-  const reader = dialog.querySelector('#blog-reader');
-  const indexButton = dialog.querySelector('#blog-terminal-index');
+import {requireElement} from './dom.js';
+export function blogTerminal(canvas: HTMLCanvasElement) {
+  const dialog = requireElement<HTMLDialogElement>('#blog-terminal');
+  const reader = requireElement<HTMLIFrameElement>('#blog-reader', dialog);
+  const indexButton = requireElement('#blog-terminal-index', dialog);
   const archive = new URL('../blog/archive/', document.baseURI);
   const stylesheet = new URL('./blog-reader.css', import.meta.url);
 
@@ -24,7 +25,8 @@ export function blogTerminal(canvas) {
       }
     });
     doc.addEventListener('click', event => {
-      const link = event.target.closest('a[href]');
+      const link = doc.defaultView && event.target instanceof doc.defaultView.Element
+        ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (link && ['http:', 'https:'].includes(link.protocol) && link.origin !== archive.origin) {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
@@ -39,13 +41,13 @@ export function blogTerminal(canvas) {
   });
 
   return {
-    open(x, y) {
+    open(x: number, y: number) {
       dialog.showModal();
       const left = (innerWidth - dialog.offsetWidth) / 2;
       const top = (innerHeight - dialog.offsetHeight) / 2;
       dialog.style.transformOrigin = `${x - left}px ${y - top}px`;
       showArchive();
-      dialog.querySelector('form button').focus();
+      requireElement('form button', dialog).focus();
     },
   };
 }

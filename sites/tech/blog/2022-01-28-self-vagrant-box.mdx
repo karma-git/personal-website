@@ -1,7 +1,7 @@
 ---
 title: Selfmade Vagrant box
 date: 2022-01-28
-description: VagrantBox собирается настолько же просто как и DockerImage!
+description: Building a Vagrant box can be as easy as building a Docker image.
 slug: selfmade-vagrant-box
 authors: [a.horbach]
 tags: [vagrant, packer, ansible]
@@ -15,17 +15,17 @@ hide_table_of_contents: false
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-На VagrantCloud не нашел нормальных box-ов с GUI.
+I couldn't find a good box with a GUI on Vagrant Cloud.
 
-## Процесс
+## Build process
 
 :::info
-Буду делать аналогии с _docker_
+I'll use Docker as an analogy throughout.
 :::
 
 ### config file
 
-Описываем конфигурацию нашего VagrantBox (_DockerImage_) в формате `.hcl` (_terraform_)
+We describe the Vagrant box (think Docker image) in an HCL configuration, much like Terraform.
 
 ```hcl
 source "vagrant" "ubuntu" {
@@ -44,31 +44,31 @@ build {
 ```
 
 :::tip
-Полезные команды:
+Useful commands:
 ```shell
-packer validate packer.hcl  # валидирует файл
-packer fmt .                # форматирует файлы, и кажется, выполняет валидацию
+packer validate packer.hcl  # Validate the file
+packer fmt .                # Format the files and, I believe, validate them too
 ```
 :::
 
 ### build
 
-С помощью [`packer`](https://www.packer.io/) (_docker engine_) собираем образ.
+Build the image with [Packer](https://www.packer.io/), which plays a role similar to the Docker engine here.
 
 ```shell
 packer build packer.hcl
 ```
 
-Через некоторое время в директории `learn-packer` появится файл `.box` (_docker_image_)
+After a while, a `.box` file will appear in the `learn-packer` directory. Think of it as the Docker image.
 
 ### push
 
-Заливаем получившийся файл на [VagrantCloud](https://app.vagrantup.com/boxes/search). Понадобиться собрать хэш-сумму файла, например через `md5`
+Upload the file to [Vagrant Cloud](https://app.vagrantup.com/boxes/search). You'll need its checksum, which you can calculate with `md5`, for example.
 
 ### provisioner
 
 :::note
-Любимый провиженер - ansible, но можно использовать `shell`
+Ansible is my preferred provisioner, though `shell` works too.
 :::
 
 <Tabs defaultValue="hcl">
@@ -155,10 +155,10 @@ build {
 ### post-processors
 
 :::caution
-Не протестировал
+I haven't tested this.
 :::
 
-Штуки которые выполняются после сборки, например публикация в *VagrantCloud* (_docker push_)
+These steps run after the build, for example publishing to *Vagrant Cloud*, much like `docker push`.
 
 [GitHub repo](https://github.com/karma-git/playground/tree/master/environment/vagrant/ubuntu-gui)
 

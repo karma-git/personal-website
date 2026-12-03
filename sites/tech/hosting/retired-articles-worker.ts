@@ -1,10 +1,14 @@
 import retiredPaths from '../retired-articles.json' with {type: 'json'};
 
+interface Environment {
+  ASSETS?: {fetch(request: Request): Promise<Response>};
+}
+
 const retired = new Set(retiredPaths);
 
 export default {
-  async fetch(request, env) {
-    const fetchOrigin = env.ASSETS ? req => env.ASSETS.fetch(req) : fetch;
+  async fetch(request: Request, env: Environment) {
+    const fetchOrigin = env.ASSETS?.fetch.bind(env.ASSETS) ?? fetch;
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/ru(?=\/)/, '').replace(/\/(?:index\.html)?$/, '');
     if (!retired.has(path) || !['GET', 'HEAD'].includes(request.method)) {
@@ -27,7 +31,7 @@ export default {
     }
 
     const responseHeaders = new Headers({
-      'Content-Type': page.headers.get('content-type'),
+      'Content-Type': page.headers.get('content-type') ?? 'text/html',
       'X-Robots-Tag': 'noindex',
       'Cache-Control': 'no-cache',
     });

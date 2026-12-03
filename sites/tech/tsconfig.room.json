@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src/room",
+    "outDir": "./.room-build/room",
+    "noEmit": false,
+    "noEmitOnError": true
+  },
+  "include": ["src/room/**/*.ts"]
+}
