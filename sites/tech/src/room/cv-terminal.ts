@@ -25,7 +25,8 @@ export function cvTerminal(canvas: HTMLCanvasElement) {
     const role = document.createElement('small');
     name.textContent = job.company;
     dates.textContent = job.dates;
-    role.textContent = job.role;
+    const roleLabel = [job.role, job.employmentType].filter(Boolean).join(' · ');
+    role.textContent = roleLabel;
     button.append(name, dates, role);
     row.append(button);
     periods.append(row);
@@ -33,8 +34,8 @@ export function cvTerminal(canvas: HTMLCanvasElement) {
     button.addEventListener('click', () => {
       selected = button;
       requireElement('#terminal-job-command', dialog).textContent = 'cv show ' + job.company;
-      company.textContent = job.role + ' · ' + job.company;
-      requireElement('#terminal-meta', dialog).textContent = job.dates + ' · ' + job.location;
+      company.textContent = roleLabel + ' · ' + job.company;
+      requireElement('#terminal-meta', dialog).textContent = [job.dates, job.duration, job.location].filter(Boolean).join(' · ');
       const logo = companyArt[job.company];
       brand.hidden = !logo;
       if (logo) {

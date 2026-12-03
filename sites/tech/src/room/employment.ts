@@ -1,7 +1,10 @@
 export interface Job {
+  id: string;
   company: string;
   role: string;
   dates: string;
+  duration?: string;
+  employmentType?: string;
   location: string;
   details: string;
   stack?: string;
@@ -24,6 +27,7 @@ export const profile = {
 
 export const roles: Job[] = [
   {
+    id: 'exness-devops',
     company: 'Exness',
     role: 'DevOps Engineer',
     dates: 'Jan 2024 – present',
@@ -41,6 +45,7 @@ export const roles: Job[] = [
     ],
   },
   {
+    id: 'nexters-platform',
     company: 'Nexters',
     role: 'DevOps/Platform Engineer',
     dates: 'Jul 2021 – Jan 2024',
@@ -63,6 +68,22 @@ export const roles: Job[] = [
     ],
   },
   {
+    id: 'intellectokids-devops',
+    company: 'IntellectoKids',
+    role: 'DevOps Engineer',
+    dates: 'Aug 2022 – Dec 2023',
+    duration: '1 yr 5 mos',
+    employmentType: 'Part-time',
+    location: 'Remote',
+    details: 'Supported AWS infrastructure for product applications and data analytics.',
+    stack: 'AWS (ECS, Lambda, RDS, DocumentDB, Redshift, OpenSearch), Terraform, Ansible, GitHub Actions, Python, Apache Airflow.',
+    responsibilities: [
+      'Managed and maintained AWS infrastructure for backend and frontend applications.',
+      'Maintained infrastructure for the Data Analytics team, including data processing workflows and analytics services.',
+    ],
+  },
+  {
+    id: 'gcore-hardware',
     company: 'Gcore',
     role: 'Hardware Engineer',
     dates: 'Jan 2021 – Jul 2021',
@@ -79,6 +100,7 @@ export const roles: Job[] = [
     ],
   },
   {
+    id: 'gcore-hardware-support',
     company: 'Gcore',
     role: 'Hardware Support Engineer',
     dates: 'Jan 2020 – Jan 2021',
@@ -86,6 +108,7 @@ export const roles: Job[] = [
     details: 'Provided infrastructure support on the hardware team.',
   },
   {
+    id: 'oz-sysadmin',
     company: 'OZ.by',
     role: 'System Administrator',
     dates: 'Feb 2019 – Jan 2020',
@@ -115,8 +138,8 @@ export const russianProfile = {
   },
 };
 
-const translations: Record<string, Omit<Job, 'company'>> = {
-  'DevOps Engineer': {
+const translations: Record<string, Omit<Job, 'id' | 'company'>> = {
+  'exness-devops': {
     role: 'DevOps-инженер',
     dates: 'Январь 2024 — настоящее время',
     location: 'Кипр',
@@ -131,7 +154,7 @@ const translations: Record<string, Omit<Job, 'company'>> = {
       'Перенёс приложения и переключил трафик на защищённый кластер.',
     ],
   },
-  'DevOps/Platform Engineer': {
+  'nexters-platform': {
     role: 'DevOps / платформенный инженер',
     dates: 'Июль 2021 — январь 2024',
     location: 'Кипр',
@@ -151,7 +174,19 @@ const translations: Record<string, Omit<Job, 'company'>> = {
       'Сохранил dockerd как среду выполнения контейнеров на узлах для сборки.',
     ],
   },
-  'Hardware Engineer': {
+  'intellectokids-devops': {
+    role: 'DevOps-инженер',
+    dates: 'Август 2022 — декабрь 2023',
+    duration: '1 год 5 месяцев',
+    employmentType: 'Частичная занятость',
+    location: 'Удалённо',
+    details: 'Сопровождал инфраструктуру AWS для продуктовых приложений и аналитики данных.',
+    responsibilities: [
+      'Управлял инфраструктурой AWS для бэкенда и фронтенда и поддерживал её работу.',
+      'Сопровождал инфраструктуру команды аналитики данных, включая процессы обработки данных и аналитические сервисы.',
+    ],
+  },
+  'gcore-hardware': {
     role: 'Инженер по оборудованию',
     dates: 'Январь 2021 — июль 2021',
     location: 'Москва, Россия',
@@ -165,13 +200,13 @@ const translations: Record<string, Omit<Job, 'company'>> = {
       'Автоматизировал рутинные задачи на Python с интеграциями Jira, Paramiko, CDB/NetBox (IPAM), SAP, Slack и Telegram.',
     ],
   },
-  'Hardware Support Engineer': {
+  'gcore-hardware-support': {
     role: 'Инженер поддержки оборудования',
     dates: 'Январь 2020 — январь 2021',
     location: 'Беларусь',
     details: 'Поддерживал инфраструктуру в команде серверного оборудования.',
   },
-  'System Administrator': {
+  'oz-sysadmin': {
     role: 'Системный администратор',
     dates: 'Февраль 2019 — январь 2020',
     location: 'Минск, Беларусь',
@@ -179,4 +214,4 @@ const translations: Record<string, Omit<Job, 'company'>> = {
   },
 };
 
-export const russianRoles = roles.map(job => ({...job, ...translations[job.role]}));
+export const russianRoles = roles.map(job => ({...job, ...translations[job.id]}));

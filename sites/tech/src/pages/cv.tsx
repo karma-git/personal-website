@@ -15,11 +15,11 @@ export default function CV() {
       <header className="mast"><h1>Andrew <em>Horbach.</em></h1><p>{profile.title} · {profile.location}</p></header>
       <p>{profile.summary}</p>
       <h2>{isRussian ? 'Опыт работы' : 'Work experience'}</h2>
-      {roles.map(job => <section key={job.role} className="job">
-        <div className="job-date">{job.dates}<br/>{job.location}</div>
+      {roles.map(job => <section key={job.id} className="job">
+        <div className="job-date">{[job.dates, job.duration].filter(Boolean).join(' · ')}<br/>{job.location}</div>
         <div>
           <h3>{job.company}</h3>
-          <b>{job.role}</b>
+          <b>{[job.role, job.employmentType].filter(Boolean).join(' · ')}</b>
           <p>{job.details}</p>
           {jobSections(job, isRussian).map(section => <div key={section.title}>
             <h4>{section.title}</h4>
