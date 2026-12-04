@@ -40,7 +40,7 @@
     "@docusaurus/types": "3.10.1",
     "@types/react": "18.3.27",
     "@types/three": "0.160.0",
-    "concurrently": "9.2.1",
+    "concurrently": "10.0.7",
     "typescript": "~5.5.0"
   },
   "engines": {
