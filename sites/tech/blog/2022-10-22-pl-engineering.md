@@ -26,7 +26,29 @@ We want to deliver a **platform** at the push of a button. That takes **IaC** an
 
 3. `cluster configuration` adds the pieces a bare cluster needs to be useful, including public ingress, metrics and logs, and secret storage and delivery. There are two ways to install those components:
      - `CiOps` stores the infrastructure application definitions in Git. A pipeline runner with cluster access applies the manifests or installs the charts. Kubernetes is declarative, but the operation itself is imperative and may fail to be idempotent.
-     - `GitOps` adds a controller that watches manifests or Helm charts in Git, deploys the infrastructure applications, and continually reconciles the cluster against the desired state to prevent configuration drift.
+     - `GitOps` adds a controller that compares the running cluster with the manifests or Helm charts in Git. It reports configuration drift and can correct it automatically when self-healing is enabled.
+
+## Deployment on AWS with GitOps
+
+Terraform provisions the AWS infrastructure and creates an Amazon EKS cluster. EKS supplies the managed Kubernetes control plane, so there is no separate step to install it. Once the cluster is up, bootstrap Argo CD inside it. Argo CD pulls the desired state from Git and syncs platform components into Kubernetes; Git doesn't push changes to the cluster.
+
+```mermaid
+flowchart TD
+    accTitle: Platform deployment on AWS with GitOps
+    accDescr: Terraform provisions AWS infrastructure and an EKS cluster. Argo CD reads the desired state from Git and syncs platform components into Kubernetes.
+
+    subgraph IaC["1–2. Provision AWS and Kubernetes"]
+        Terraform["Terraform"] -->|"provisions"| AWS["AWS infrastructure: VPC, subnets, IAM"]
+    end
+
+    subgraph GitOps["3. Configure the cluster"]
+        Argo["Argo CD"] -.->|"pulls desired state"| Git[("Git: manifests and Helm charts")]
+    end
+
+    AWS -->|"hosts"| EKS["Kubernetes cluster on Amazon EKS"]
+    Argo -->|"compares and syncs"| EKS
+    EKS -->|"runs"| Addons["Ingress, metrics, logs, and secret delivery"]
+```
 
 **Takeaway:** At the time, this looked like the most promising way to build Kubernetes infrastructure and worth exploring in more depth.
 
