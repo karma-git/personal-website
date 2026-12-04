@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      docusaurus:
+        patterns: ['@docusaurus/*']
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Three.js is vendored at r160; keep the type package in step with it manually.
+      - dependency-name: '@types/three'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

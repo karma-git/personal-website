@@ -19,11 +19,8 @@ export default async function createConfig(): Promise<Config> {
     baseUrl: '/',
     staticDirectories: ['static', '.room-build'],
 
-    organizationName: 'karma-git',
-    projectName: 'kb-v2',
-
     onBrokenLinks: 'throw',
-    onBrokenAnchors: 'warn',
+    onBrokenAnchors: 'throw',
 
     markdown: {
       mermaid: true,
