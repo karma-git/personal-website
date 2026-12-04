@@ -1,5 +1,0 @@
-.git
-.local-run
-**/node_modules
-**/.docusaurus
-**/build

@@ -184,7 +184,7 @@ Naming is the hardest problem in computer science world:
 
 ## Pokemon Go on GKE
 
-![img](/pokemongo.jpg)
+![img](/img/pokemongo.jpg)
 
 **Niantic** запустили свою игру на самых первых версиях `GKE`, а разработчики k8s превратились в 24/7 oncall-support для инфрастуктуры этой игры.
 

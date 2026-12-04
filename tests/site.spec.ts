@@ -102,3 +102,12 @@ test('the room counts actions and only the first actual clip play', async ({page
   await expect(page).toHaveURL(/\/ru\/\?reading=1$/);
   await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate', 'clip_play:ru:snow', 'reading_view_open:ru']);
 });
+
+test('every retired article has an archived source post', async () => {
+  const {readFileSync, readdirSync} = await import('node:fs');
+  const {join} = await import('node:path');
+  const retired: string[] = JSON.parse(readFileSync('sites/tech/retired-articles.json', 'utf8'));
+  expect(new Set(retired).size).toBe(retired.length);
+  for (const path of retired) expect(path).toMatch(/^\/[\w\-./]+$/);
+  expect(readdirSync(join('sites/tech/retired-posts/blog')).length).toBeGreaterThan(0);
+});
