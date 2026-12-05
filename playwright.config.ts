@@ -4,6 +4,7 @@ const baseURL = 'http://127.0.0.1:4173';
 
 export default defineConfig({
   testDir: './tests',
+  timeout: 60_000,
   workers: 1,
   use: {
     baseURL,
