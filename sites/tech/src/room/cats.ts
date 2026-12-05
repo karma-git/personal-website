@@ -1,14 +1,14 @@
 import type {SceneTools} from './scene-types.js';
-import type {Group, Mesh, Object3D, OrthographicCamera, Vector3} from 'three';
+import type {Group, Object3D, OrthographicCamera, Vector3} from 'three';
 import {requireElement} from './dom.js';
 import * as T from './vendor/three.module.min.js';
 
-interface CatModel {
+export interface CatModel {
   name: string;
   perch: Group;
   head: Group;
   tailPivot: Group;
-  body: Mesh;
+  body: Group;
 }
 
 interface CatViewerOptions {
@@ -20,72 +20,29 @@ interface CatViewerOptions {
 }
 
 const cats = [
-  {name:'Anissa (Nisya)', id:'nisya', fur:'#322723', markings:'#915638', cheek:'#875742', x:-2.48, side:-1},
-  {name:'Marcel (Mars)', id:'mars', fur:'#65574d', markings:'#312924', cheek:'#a28d71', x:2.48, side:1},
+  {name:'Anissa (Nisya)', id:'nisya', x:-2.48, side:-1},
+  {name:'Marcel (Mars)', id:'mars', x:2.48, side:1},
 ] as const;
 
-type CatId = (typeof cats)[number]['id'];
+export type CatId = (typeof cats)[number]['id'];
 
-export function catPerches(desk: Object3D, {group, box, cyl, mesh, target}: Pick<SceneTools, 'group' | 'box' | 'cyl' | 'mesh' | 'target'>, open: (id: CatId) => void): Record<string, CatModel> {
+export function catPerches(
+  desk: Object3D,
+  {group, hitbox, target}: Pick<SceneTools, 'group' | 'hitbox' | 'target'>,
+  open: (id: CatId) => void,
+): Record<CatId, CatModel> {
   return Object.fromEntries(cats.map(cat => {
     const perch = group(desk, cat.x, .37, .04);
-    box(perch, -cat.side*.18, -.41, 0, .22, .15, .16, '#28292b');
-    cyl(perch, -cat.side*.10, -.23, 0, .041, .36, '#242529').rotation.z = -cat.side*.6;
-    const ellipsoid = (parent: Object3D,x: number,y: number,z: number,width: number,height: number,depth: number,color: string) => {
-      const part = mesh(parent,new T.SphereGeometry(1,16,12),color,x,y,z);
-      part.scale.set(width,height,depth);
-      return part;
-    };
-    ellipsoid(perch,0,.01,0,.57,.125,.43,'#767a85');
-    ellipsoid(perch,0,.085,0,.49,.092,.35,'#9b9ba4');
-    const rim = mesh(perch,new T.TorusGeometry(.45,.065,10,36),'#858895',0,.112,0);
-    rim.rotation.x = Math.PI/2;
-    rim.scale.y = .76;
+    hitbox(perch, 0, .15, 0, 1.08, .52, .84);
 
-    const pet = group(perch,0,.16,.008,cat.side*.25);
-    const body = ellipsoid(pet,.10,.10,-.04,.34,.215,.25,cat.fur);
-    ellipsoid(pet,.025,.137,.054,.22,.14,.19,cat.cheek);
-    const head = group(pet,-.235,.108,.086,-.18);
-    ellipsoid(head,0,0,0,.166,.14,.15,cat.fur);
-    ellipsoid(head,-.03,-.034,.095,.123,.082,.084,cat.cheek);
+    const pet = group(perch, 0, .16, .008, cat.side * .25);
+    const body = group(pet, 0, 0, 0);
+    const head = group(pet, -.235, .108, .086, .04);
+    const tailPivot = group(pet, .37, .08, -.05);
 
-    for (const sign of [-1,1]) {
-      const ear = mesh(head,new T.ConeGeometry(.066,.145,3),cat.fur,sign*.096,.133,-.006);
-      ear.rotation.z = -sign*.24;
-      const eye = ellipsoid(head,sign*.064,.015,.136,.038,.009,.012,'#221b19');
-      eye.rotation.z = -sign*.20;
-      ellipsoid(pet,-.15+sign*.057,-.012,.195,.076,.044,.061,cat.cheek);
-    }
-    ellipsoid(head,0,-.045,.174,.022,.015,.016,'#8e5c52');
-    for (const sign of [-1,1]) {
-      for (let i=0;i<3;i++) {
-        const whisker=box(head,sign*.134,-.047-i*.014,.151,.093,.003,.004,'#d7c6ad');
-        whisker.rotation.z=sign*(.20-i*.15);
-      }
-    }
-    if (cat.id==='mars') {
-      for (const x of [-.061,-.023,.022,.06]) {
-        const stripe=ellipsoid(head,x,.085,.119,.012,.044,.023,cat.markings);
-        stripe.rotation.z=-x*6;
-      }
-    } else {
-      ellipsoid(head,-.095,.032,.107,.056,.073,.043,cat.markings);
-      ellipsoid(head,.07,-.06,.105,.04,.034,.033,'#372924');
-    }
-
-    for (const [x,y,z] of [[.11,.26,.008],[.21,.23,.09],[.30,.18,.12]]) {
-      const marking = ellipsoid(pet,x,y,z,.101,.027,.063,cat.markings);
-      marking.rotation.z = -.45;
-    }
-    const tailPivot = group(pet,.37,.08,-.05);
-    const tailPath = new T.CatmullRomCurve3([
-      new T.Vector3(.37,.08,-.05), new T.Vector3(.39,.038,.15),
-      new T.Vector3(.21,.024,.263), new T.Vector3(-.06,.029,.251),
-    ].map(point=>point.sub(tailPivot.position)));
-    mesh(tailPivot,new T.TubeGeometry(tailPath,18,.054,10,false),cat.markings,0,0,0);
-    target(perch,()=>open(cat.id),cat.name+' · Visit');
-    return [cat.id,{name:cat.name,perch,head,tailPivot,body}];
-  }));
+    target(perch, () => open(cat.id), cat.name + ' · Visit');
+    return [cat.id, {name: cat.name, perch, head, tailPivot, body}];
+  })) as Record<CatId, CatModel>;
 }
 
 export function catViewer({canvas,camera,render,perches,available}: CatViewerOptions) {
@@ -159,7 +116,7 @@ export function catViewer({canvas,camera,render,perches,available}: CatViewerOpt
       selected.head.position.y=.108+lift;
       selected.head.rotation.x=-lift*3;
       selected.tailPivot.rotation.y=!reduced.matches&&reaction>0?Math.sin((now-lastPet)*.018)*reaction*.30:0;
-      selected.body.scale.y=.215+(reduced.matches?0:Math.sin(now*.003)*.009*progress);
+      selected.body.scale.y=1+(reduced.matches?0:Math.sin(now*.003)*.042*progress);
       render();
       if(elapsed<1||(destination===1&&!reduced.matches)){
         frame=requestAnimationFrame(tick);
@@ -167,7 +124,7 @@ export function catViewer({canvas,camera,render,perches,available}: CatViewerOpt
         selected.head.position.y=.108;
         selected.head.rotation.x=0;
         selected.tailPivot.rotation.y=0;
-        selected.body.scale.y=.215;
+        selected.body.scale.y=1;
         selected=null;
         closing=false;
         document.body.classList.remove('visiting-cat');
