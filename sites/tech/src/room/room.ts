@@ -4,6 +4,7 @@ import {catPerches,catViewer} from './cats.js';
 import {afterHoursPoster,profileBoard} from './profile-board.js';
 import {filmGear} from './film-gear.js';
 import * as T from './vendor/three.module.min.js';
+import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {devices} from './devices.js';
 import {blogTerminal} from './blog-terminal.js';
 import {cvTerminal} from './cv-terminal.js';
@@ -32,14 +33,56 @@ try { buildRoom(); } catch(error) {
   status.textContent='3D unavailable on this device. Open Reading view to explore the site.';
 }
 
+function createStudioEnvironment(renderer: T.WebGLRenderer): T.Texture {
+  const envScene = new T.Scene();
+  envScene.background = new T.Color('#1c1a22');
+  const addPanel = (color: string, intensity: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
+    const c = new T.Color(color).multiplyScalar(intensity);
+    const panel = new T.Mesh(new T.BoxGeometry(sx, sy, sz), new T.MeshBasicMaterial({color: c}));
+    panel.position.set(x, y, z);
+    envScene.add(panel);
+  };
+  // Warm golden ceiling softbox, cool indigo night window, warm amber desk lamp, walnut floor bounce, coral rim
+  addPanel('#ffe3ba', 2.1, 1.5, 9.5, 2.5, 10, .4, 10);
+  addPanel('#6b8ee6', 2.4, -9.5, 3.5, .5, .4, 6, 8);
+  addPanel('#ffb668', 2.8, -4.5, 3.2, -2.5, 3.5, 3.5, .4);
+  addPanel('#78533c', 1.1, 0, -6.5, 0, 14, .4, 14);
+  addPanel('#f08278', 1.7, 7.5, 3.5, -3.5, .4, 5, 6);
+
+  const pmrem = new T.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(envScene, .04);
+  pmrem.dispose();
+  return target.texture;
+}
+
+function createSoftAoTexture(): T.CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+    grad.addColorStop(0, 'rgba(10, 8, 12, 0.56)');
+    grad.addColorStop(.58, 'rgba(10, 8, 12, 0.24)');
+    grad.addColorStop(1, 'rgba(10, 8, 12, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  const tex = new T.CanvasTexture(cv);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 function buildRoom() {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.28;
+  renderer.toneMappingExposure=1.22;
+
   const scene=new T.Scene(), camera=new T.OrthographicCamera();
+  scene.environment = createStudioEnvironment(renderer);
+
   const colors = new Map<string, T.MeshStandardMaterial>();
   function material(value: string | T.Material): T.Material {
     if (typeof value !== 'string') return value;
@@ -56,12 +99,38 @@ function buildRoom() {
   function box(p: T.Object3D,x: number,y: number,z: number,w: number,h: number,d: number,c: string | T.Material){return mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);}
   function group(p: T.Object3D,x: number,y: number,z: number,rotation=0){const g=new T.Group();p.add(g);g.position.set(x,y,z);g.rotation.y=rotation;return g;}
   function cyl(p: T.Object3D,x: number,y: number,z: number,r: number,h: number,c: string | T.Material){return mesh(p,new T.CylinderGeometry(r,r,h,18),c,x,y,z);}
+
+  const hitMaterial = new T.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false});
+  function hitbox(p: T.Object3D,x: number,y: number,z: number,w: number,h: number,d: number) {
+    const m = new T.Mesh(new T.BoxGeometry(w,h,d), hitMaterial);
+    m.position.set(x,y,z);
+    p.add(m);
+    return m;
+  }
+
+  const aoTex = createSoftAoTexture();
+  function aoDecal(parent: T.Object3D, x: number, y: number, z: number, w: number, h: number, opacity: number, wall = false, rotZ = 0) {
+    const decal = new T.Mesh(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({map: aoTex, transparent: true, opacity, depthWrite: false}),
+    );
+    decal.position.set(x, y, z);
+    if (!wall) {
+      decal.rotation.x = -Math.PI / 2;
+      decal.rotation.z = rotZ;
+    } else {
+      decal.rotation.z = rotZ;
+    }
+    parent.add(decal);
+  }
+
   function label(p: T.Object3D,x: number,y: number,z: number,w: number,h: number,draw: Paint) {
     const cv=document.createElement('canvas');cv.width=768;cv.height=Math.max(100,Math.round(768*h/w));
     const ctx=cv.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable');
     ctx.scale(cv.width/768,cv.height/(768*h/w));draw(ctx,768,768*h/w);
-    const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+    const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
+    tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,toneMapped:false}));m.position.set(x,y,z);p.add(m);return m;
   }
   function paint(bg: string,ink: string,lines: string[]): Paint {return (c,w,h)=>{
@@ -70,33 +139,37 @@ function buildRoom() {
     lines.forEach((s,i)=>c.fillText(s,w*.06,h*(i+.55)/lines.length,w*.90));
   };}
   function check(c: CanvasRenderingContext2D,w: number,h: number){const tile=w/18;for(let i=0;i<18;i++)for(let j=0;j<h/tile;j++){c.fillStyle=(i+j)%2?'#222225':'#ece4d3';c.fillRect(i*tile,j*tile,tile+1,tile+1);}}
-  const ink='#222429',steel='#4d5356',cream='#d8cdad',red='#aa3b36',wood='#946647';
+
   const roomCenter = .94;
-  const roomWidth = 12.18;
-  box(scene,roomCenter,-.17,0,roomWidth,.34,7.3,ink);
-  for(let i=0;i<18;i++)box(scene,roomCenter,-.02,-3.38+i*.395,roomWidth-.3,.12,.385,['#82624e','#95705b','#896953','#977761'][i%4]);
-  box(scene,roomCenter,2.4,-3.55,roomWidth-.1,4.84,.16,'#80776d');
-  box(scene,-5.05,2.4,0,.16,4.84,7.2,'#626565');
-  box(scene,roomCenter,.17,-3.42,roomWidth-.3,.24,.14,ink);box(scene,-4.94,.17,0,.14,.24,7,ink);
-  const side=group(scene,-4.94,0,0,Math.PI/2);
-  // A night window with individual lit apartments behind the mullions.
-  box(side,-.45,3.04,.04,4.3,2.85,.13,ink);
-  label(side,-.45,3.04,.12,4.13,2.69,(c,w,h)=>{
-    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1d2138');g.addColorStop(1,'#986f78');c.fillStyle=g;c.fillRect(0,0,w,h);
-    c.fillStyle='#ffdcaa';c.beginPath();c.arc(w*.76,h*.23,18,0,7);c.fill();
-    for(let i=0;i<14;i++){const y=h*(.38+.25*Math.sin(i*42));c.fillStyle='#2d3242';c.fillRect(i*57,y,55,h);for(let n=0;n<21;n++)if((i*3+n*5)%7<3){c.fillStyle='#cda67e';c.fillRect(i*57+7+n%3*14,y+12+Math.floor(n/3)*22,6,9);}}
-  });
-  box(side,-.45,3.04,.15,.07,2.7,.07,ink);box(side,-.45,3.0,.15,4.15,.06,.07,ink);
-  box(side,-.45,1.62,.22,4.5,.12,.45,wood);
-  const desk=group(scene,-3.62,0,.55,Math.PI/2),top=group(desk,0,1.55,0);
-  for(const x of [-1.76,1.76]){
-    box(desk,x,.14,0,.27,.15,1.34,ink);box(desk,x,.78,0,.20,1.21,.26,steel);
-    box(top,x,-.38,0,.15,.73,.19,ink);
-  }
-  box(top,0,0,0,4.6,.15,1.62,wood);
+  const roomShellAnchor = group(scene, 0, 0, 0);
+
+  // Soft floor & wall contact ambient-occlusion decals to ground furniture like a path-traced bake.
+  aoDecal(scene, .93, .042, 2.38, 3.45, 1.65, .62);
+  aoDecal(scene, .93, .072, .50, 2.15, 1.20, .48);
+  aoDecal(scene, 1.23, .042, -2.64, 4.45, 1.28, .58);
+  aoDecal(scene, -1.76, .042, .42, 1.18, 1.18, .44);
+  aoDecal(scene, -1.38, .042, -2.82, .88, .88, .45);
+  aoDecal(scene, -3.62, .042, 2.31, 1.62, .65, .52);
+  aoDecal(scene, -3.62, .042, -1.21, 1.62, .65, .52);
+  aoDecal(scene, -2.36, 3.08, -3.465, 3.26, 2.62, .50, true);
+  aoDecal(scene, .93, 3.59, -3.465, 3.04, 1.32, .46, true);
+  aoDecal(scene, 3.52, 3.30, -3.465, 2.55, 2.16, .48, true);
+  aoDecal(scene, 5.02, 2.93, -3.465, .86, 2.28, .44, true, -.17);
+  aoDecal(scene, 6.00, 2.68, -3.465, .94, 3.78, .44, true, -.14);
+
+  const desk=group(scene,-3.62,0,.55,Math.PI/2);
+  const deskBaseAnchor=group(desk,0,0,0);
+  const top=group(desk,0,1.55,0);
+  const deskTopAnchor=group(top,0,0,0);
+
+  // Warm golden architect desk lamp light attached directly inside `top` so it lifts with the desk!
+  const deskLampLight=new T.PointLight('#ffb562',4.0,4.4,1.75);
+  deskLampLight.position.set(1.54,.84,-.24);
+  top.add(deskLampLight);
+
   const liftControl=group(top,1.49,-.09,.84);
-  box(liftControl,0,0,0,.46,.17,.19,ink);
-  label(liftControl,0,.004,.098,.42,.14,paint('#252633','#e4d7ff',['↕  HEIGHT']));
+  hitbox(liftControl,0,0,0,.50,.20,.22);
+  label(liftControl,0,.004,.093,.38,.125,paint('#1b1d28','#e8ddff',['↕  HEIGHT']));
 
   const clickTargets: T.Object3D[]=[];
   function target(object: T.Object3D,action: () => void,title: string){object.userData={action,title};clickTargets.push(object);}
@@ -120,12 +193,13 @@ function buildRoom() {
       render();
     },undefined,()=>{});
   }
+
   const pinboard=group(scene,-2.36,3.10,-3.43);
   const pinboardControls=requireElement('#pinboard-controls');
   const leavePinboard=requireElement('#leave-pinboard');
   let pinboardActive=false, pinboardZoom=0, pinboardFrame=0;
   const firstProfileTarget=clickTargets.length;
-  profileBoard(pinboard, {group,box,cyl,label,loadPanelImage,target,zoom:openPinboard,isZoomed:()=>pinboardZoom===1});
+  profileBoard(pinboard, {group,hitbox,label,loadPanelImage,target,zoom:openPinboard,isZoomed:()=>pinboardZoom===1});
   const profileTargets=clickTargets.slice(firstProfileTarget);
 
   function animatePinboard(destination: number, done?: () => void) {
@@ -165,110 +239,220 @@ function buildRoom() {
   window.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&pinboardActive)closePinboard();
   });
+
   const cv=cvTerminal(canvas),blog=blogTerminal(canvas);
-  const perches=catPerches(top,{group,box,cyl,mesh,target},id=>cats.open(id));
+  const perches=catPerches(top,{group,hitbox,target},id=>cats.open(id));
   const cats=catViewer({canvas,camera,render,perches,available:()=>!viewer.active&&!pinboardActive});
-  function laptop(x: number,body: string,mac: boolean) {
+
+  function laptop(x: number, mac: boolean) {
     const g=group(top,x,.105,.15,mac?-.15:.12);
-    box(g,0,0,0,1.13,.052,.77,body);
-    for(let i=0;i<4;i++)for(let j=0;j<11;j++)box(g,-.44+j*.088,.033,-.18+i*.072,.070,.012,.046,mac?ink:'#477753');
-    box(g,0,.031,.23,.34,.009,.16,mac?'#999ea1':'#383c40');
-    const lid=group(g,0,.033,-.36);lid.rotation.x=-.14;box(lid,0,.365,0,1.13,.73,.047,body);
-    const screen=label(lid,0,.368,.025,1.04,.62,mac
-      ?paint('#181727','#d1c5ff',['~/cv  ❯','Work experience','Open résumé →'])
-      :paint('#101925','#8ddcff',['KALI LINUX','$ ls ~/tech-blog','Read articles →']));
+    hitbox(g,0,.22,-.04,1.16,.66,.84);
+    const lid=group(g,0,.033,-.36);
+    lid.rotation.x=-.14;
+    const screen=label(lid,0,.365,.023,1.03,.63,(ctx,w,h)=>{
+      // Rich terminal UI window inside the sculpted laptop bezel
+      const bg = ctx.createLinearGradient(0,0,0,h);
+      bg.addColorStop(0, mac ? '#1d1930' : '#0f1b28');
+      bg.addColorStop(1, mac ? '#12101f' : '#09121b');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0,0,w,h);
+      // Window top chrome bar
+      ctx.fillStyle = mac ? '#2a2442' : '#15273a';
+      ctx.fillRect(0,0,w,54);
+      const dots = ['#ff5f56','#ffbd2e','#27c93f'];
+      dots.forEach((col,i)=>{
+        ctx.fillStyle=col;ctx.beginPath();ctx.arc(28+i*24,27,8,0,Math.PI*2);ctx.fill();
+      });
+      ctx.fillStyle = mac ? '#b9aedb' : '#7ec8eb';
+      ctx.font = '600 24px ui-monospace, Menlo, monospace';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(mac ? 'andrew@macbook — ~/cv' : 'kali@blade — ~/tech-blog', 116, 28);
+
+      ctx.font = '700 46px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = mac ? '#a7e6cb' : '#4df596';
+      ctx.fillText(mac ? '~/cv  ❯  experience' : '$ ls ~/tech-blog', 42, h * .34);
+
+      ctx.font = '800 58px Arial, sans-serif';
+      ctx.fillStyle = mac ? '#efeaff' : '#dcf4ff';
+      ctx.fillText(mac ? 'Work experience' : 'Tech Blog & SRE', 42, h * .58);
+
+      ctx.font = '700 38px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = mac ? '#d2baff' : '#80d8ff';
+      ctx.fillText(mac ? 'Open résumé →' : 'Read articles →', 42, h * .81);
+    });
     target(g,()=>openLaptop(screen,mac?cv:blog),mac?'MacBook · Open CV':'Razer · Open Tech Blog');
-    return screen;
+    return {group: g, screen};
   }
-  const razerScreen=laptop(-.77,ink,false);
-  const macbookScreen=laptop(.61,'#b6b9bb',true);
+  const razer=laptop(-.77,false);
+  const macbook=laptop(.61,true);
+  const razerScreen=razer.screen;
+  const macbookScreen=macbook.screen;
+
   function openLaptop(screen: T.Object3D,terminal: {open(x: number, y: number): void}){
     const rect=canvas.getBoundingClientRect();
     const point=screen.getWorldPosition(new T.Vector3()).project(camera);
     terminal.open(rect.left+(1+point.x)*rect.width/2,rect.top+(1-point.y)*rect.height/2);
   }
+
   const ipod=group(top,-.04,.082,.55,-.24);
-  box(ipod,0,.026,0,.26,.061,.41,'#e4dbcb');
-  box(ipod,0,.058,-.085,.211,.008,.163,'#222e42');
-  const ipodDisplay=label(ipod,0,.064,-.085,.193,.145,paint('#a8d7f0','#233549',['♫']));
+  hitbox(ipod,0,.04,0,.34,.12,.46);
+  const ipodDisplay=label(ipod,0,.061,-.085,.192,.144,(ctx,w,h)=>{
+    const g=ctx.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,'#c6e6f7');g.addColorStop(1,'#96c5e0');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#2a475e';ctx.fillRect(0,0,w,h*.22);
+    ctx.fillStyle='#e8f6ff';ctx.font='700 72px ui-monospace, monospace';ctx.textBaseline='middle';
+    ctx.fillText('iPod       ▶',36,h*.12);
+    ctx.fillStyle='#1b3144';ctx.font='800 130px sans-serif';
+    ctx.fillText('♫ Mix',88,h*.58);
+    ctx.fillStyle='#3b6280';ctx.fillRect(54,h*.82,w-108,22);
+    ctx.fillStyle='#1b354a';ctx.fillRect(54,h*.82,(w-108)*.58,22);
+  });
   ipodDisplay.rotation.x=-Math.PI/2;
-  cyl(ipod,0,.057,.086,.084,.013,'#57758a');
-  cyl(ipod,0,.066,.086,.038,.010,'#e4dbcb');
   target(ipod,()=>openLaptop(ipod,music),'iPod · Music player');
-  const pi=group(top,1.70,.13,.34);box(pi,0,0,0,.45,.065,.30,'#337753');box(pi,0,.046,0,.11,.05,.11,ink);
-  for(let i=0;i<2;i++)box(pi,.17,.073,i*.13-.067,.12,.1,.10,'#c7c5b7');
-  for(let i=0;i<12;i++)box(pi,-.17+i*.026,.054,-.11,.015,.045,.02,'#c3aa67');
-  const nas=group(top,-1.85,.39,-.07);box(nas,0,0,0,.63,.64,.65,ink);
-  for(let i=0;i<4;i++){box(nas,-.224+i*.148,0,.337,.118,.51,.025,steel);box(nas,-.224+i*.148,.175,.352,.043,.018,.012,'#8de597');}
+
+  const nas=group(top,-1.85,.395,-.07);
   const phone=group(nas,0,.33,.06,-.12);
-  box(phone,0,0,0,.50,.032,.27,'#c4bcb4');
-  box(phone,0,.019,0,.482,.008,.252,'#141921');
-  label(phone,.012,.024,0,.415,.210,paint('#233854','#c6ecff',['▶'])).rotation.x=-Math.PI/2;
-  // Low media console and freestanding television.
+  hitbox(phone,0,.02,0,.54,.08,.31);
+  const phoneScreen=label(phone,.010,.022,0,.435,.222,(ctx,w,h)=>{
+    const g=ctx.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,'#1c334d');g.addColorStop(1,'#362447');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#ffffff24';ctx.beginPath();ctx.arc(w/2,h/2,88,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e3f4ff';ctx.font='900 120px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('▶',w/2+8,h/2);
+  });
+  phoneScreen.rotation.x=-Math.PI/2;
+
+  // Low media console and freestanding OLED television.
   const media=group(scene,1.23,0,-2.64);
-  for(const x of [-1.72,1.72])box(media,x,.24,0,.16,.42,.66,ink);
-  box(media,0,.85,0,4.08,.16,.94,wood);box(media,0,.38,0,4.08,.12,.94,wood);
-  for(const x of [-1.95,-.50,.62,1.95])box(media,x,.60,0,.10,.46,.91,wood);
-  for(let i=0;i<8;i++)box(media,-1.76+i*.13,.60,.16,.09,.31,.48,[cream,ink,red][i%3]);
-  const tv=group(media,-.30,1.99,0);box(tv,0,0,0,2.69,1.55,.14,ink);
-  afterHoursPoster(group(scene,.93,3.61,-3.43),{box,label});
-  const screenOff=label(tv,0,.008,.075,2.55,1.38,paint('#161a20','#716d6c',['STANDBY']));
+  const mediaConsoleAnchor=group(media,0,0,0);
+  const tv=group(media,-.30,1.99,0);
+  hitbox(tv,0,0,0,2.72,1.58,.18);
+  afterHoursPoster(group(scene,.93,3.61,-3.43),{label});
+
+  const screenOff=label(tv,0,.008,.049,2.55,1.38,(ctx,w,h)=>{
+    const g=ctx.createRadialGradient(w*.5,h*.55,30,w*.5,h*.5,w*.65);
+    g.addColorStop(0,'#1e2330');g.addColorStop(1,'#0e1117');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#8c8684';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='800 italic 108px Georgia, serif';
+    ctx.fillText('STANDBY',w/2,h*.46);
+    ctx.fillStyle='#5f6775';ctx.font='600 32px ui-monospace, monospace';
+    ctx.fillText('CH 01 / 02  ·  CLICK TO POWER ON',w/2,h*.64);
+  });
   const showChannels=()=>viewer.open('tv');
-  for(const x of [-.85,.85])box(media,x,1.07,0,.13,.30,.23,ink);
-  const ps=group(media,1.43,1.39,.06);box(ps,0,0,0,.19,.88,.40,ink);
-  for(const sign of [-1,1])box(ps,sign*.107,.02,0,.055,.94,.46,'#dedeca').rotation.z=-sign*.05;
-  box(ps,0,.32,.21,.08,.026,.008,'#60a9e3');
-  const pad=group(media,.82,.99,.31);box(pad,0,0,0,.35,.08,.18,cream);for(const x of [-.13,.13])box(pad,x,-.008,.07,.095,.08,.16,cream).rotation.y=x;
-  // Shaped decks with rounded tips, trucks, wheels and bindings.
-  function board(x: number,y: number,length: number,width: number,angle: number,snow: boolean) {
-    const g=group(scene,x,y,-3.37);g.rotation.z=angle;
-    const s=new T.Shape(),r=width/2,a=length/2-r;
-    s.moveTo(-r,-a);s.absarc(0,-a,r,Math.PI,2*Math.PI,false);s.lineTo(r,a);s.absarc(0,a,r,0,Math.PI,false);s.closePath();
-    mesh(g,new T.ExtrudeGeometry(s,{depth:.07,bevelEnabled:true,bevelThickness:.025,bevelSize:.02,bevelSegments:2,steps:1}),snow?'#d7cdb7':'#b24133',0,0,0);
-    label(g,0,0,.098,width*.90,length*.30,snow?check:paint('#242327','#f2dec1',['OFF','DUTY']));
-    for(const k of [-1,1]){box(g,0,k*length*.28,.14,width*.57,.13,.11,ink);
-      if(!snow)for(const j of [-1,1])box(g,j*width*.35,k*length*.28,.20,.10,.15,.14,cream);
-      else box(g,0,k*length*.28,.23,width*.36,.24,.13,steel).rotation.z=k*.22;}
+
+  const ps=group(media,1.43,1.39,.06);
+  hitbox(ps,0,0,0,.32,.96,.48);
+  const pad=group(media,.82,.99,.31);
+  hitbox(pad,0,.02,0,.38,.12,.26);
+
+  const pegboard=group(scene,3.52,3.32,-3.40);
+  filmGear(pegboard, {group,label,paint});
+
+  function boardTarget(x: number, y: number, length: number, width: number, angle: number, snow: boolean) {
+    const g=group(scene,x,y,-3.37);
+    g.rotation.z=angle;
+    hitbox(g,0,0,.10,width+.08,length+.08,.28);
+    label(g,0,0,.074,width*.86,length*.28,snow?check:paint('#201f24','#f4e2c6',['OFF','DUTY']));
     return g;
   }
-  filmGear(group(scene,3.52,3.32,-3.40), {group,box,cyl,label,paint});
-  const skateboard=board(5.02,2.95,2.0,.48,-.17,false);
-  const snowboard=board(6.00,2.7,3.50,.56,-.14,true);
-  // The couch faces the TV, with the low table between them.
-  const sofa=group(scene,media.position.x+tv.position.x,0,2.38);
-  const upholstery='#374f50', cushions='#567072';
-  box(sofa,0,.26,0,3.04,.36,1.21,upholstery);
-  box(sofa,0,.71,.48,2.98,.65,.25,upholstery).rotation.x=.095;
-  for(const x of [-1.34,1.34]){
-    box(sofa,x,.60,-.045,.34,.43,1.13,upholstery);
-    box(sofa,x,.817,-.04,.36,.065,1.11,cushions);
-    for(const z of [-.42,.42])box(sofa,x,.07,z,.12,.14,.12,ink);
-  }
-  for(const x of [-.79,0,.79]){
-    box(sofa,x,.48,-.17,.77,.17,.77,cushions);
-    box(sofa,x,.755,.30,.76,.53,.17,cushions).rotation.x=.13;
-  }
-  box(sofa,-.91,.735,.02,.37,.31,.14,'#bf865d').rotation.z=-.20;
-  box(sofa,.89,.728,.046,.33,.31,.14,'#d7c6a9').rotation.z=.15;
+  const skateboard=boardTarget(5.02,2.95,2.0,.48,-.17,false);
+  const snowboard=boardTarget(6.00,2.70,3.50,.56,-.14,true);
 
+  const sofa=group(scene,media.position.x+tv.position.x,0,2.38);
   const table=group(scene,sofa.position.x,0,.50);
-  for(const x of [-.76,.76])for(const z of [-.33,.33])box(table,x,.23,z,.09,.46,.09,ink);
-  box(table,0,.49,0,1.86,.11,.93,wood);
-  box(table,0,.50,0,1.88,.038,.95,'#b2825d');
+  const stool=group(scene,-1.76,0,.42);
+
   const viewer=devices({camera,render,canvas,tvScreen:screenOff,phone});
   const showPhone=()=>viewer.open('phone');
   target(phone,showPhone,'Phone · Clips');
   target(snowboard,showPhone,'Snowboard · Watch clip');
   const showLongboarding=()=>viewer.open('phone','skate');
   target(skateboard,showLongboarding,'Skateboard · Watch clip');
-  const rug=label(scene,sofa.position.x,.055,.65,3.9,2.68,check);rug.rotation.x=-Math.PI/2;rug.rotation.z=.06;
-  // Drum stool with chrome legs in front of the laptops.
-  const stool=group(scene,-1.76,0,.42);cyl(stool,0,.80,0,.46,.16,ink);
-  cyl(stool,0,.43,0,.065,.64,steel);for(let i=0;i<3;i++){const leg=group(stool,0,0,0,i*Math.PI*2/3);box(leg,0,.15,.20,.07,.08,.48,steel);}
-  scene.add(new T.HemisphereLight('#e5deed','#87624e',1.8));
-  const sun=new T.DirectionalLight('#ffddac',3.3);sun.position.set(2,8,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sun.shadow.normalBias=.018;scene.add(sun);
-  const rim=new T.PointLight('#eb7374',30,10);rim.position.set(3.8,3,-1.4);scene.add(rim);
+
+  // Atmospheric multi-source studio + practical room lighting
+  scene.add(new T.HemisphereLight('#dee3f4','#7d5843',1.15));
+  const sun=new T.DirectionalLight('#ffe1b5',2.65);
+  sun.position.set(3.2,8.6,5.4);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-7.5,right:7.5,top:7.2,bottom:-6.6,near:1,far:24});
+  sun.shadow.bias=-.0004;
+  sun.shadow.normalBias=.015;
+  scene.add(sun);
+
+  const windowMoon=new T.PointLight('#7da5ff',4.5,6.8,1.75);
+  windowMoon.position.set(-4.35,3.05,.45);
+  scene.add(windowMoon);
+
+  const rim=new T.PointLight('#eb7874',13,9.8,1.75);
+  rim.position.set(3.8,3.1,-1.35);
+  scene.add(rim);
+
+  // Load high-detail Blender 3D models & PBR WebP textures from local static GLB bundle
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const gltfBindings: Record<string, T.Object3D> = {
+    room_shell: roomShellAnchor,
+    desk_base: deskBaseAnchor,
+    desk_top: deskTopAnchor,
+    lift_control: liftControl,
+    macbook: macbook.group,
+    razer: razer.group,
+    ipod,
+    phone,
+    stool,
+    nisya_perch: perches.nisya.perch,
+    nisya_body: perches.nisya.body,
+    nisya_head: perches.nisya.head,
+    nisya_tail: perches.nisya.tailPivot,
+    mars_perch: perches.mars.perch,
+    mars_body: perches.mars.body,
+    mars_head: perches.mars.head,
+    mars_tail: perches.mars.tailPivot,
+    media_console: mediaConsoleAnchor,
+    tv,
+    ps5: ps,
+    dualsense: pad,
+    sofa,
+    coffee_table: table,
+    pinboard_frame: pinboard,
+    pegboard_gear: pegboard,
+    skateboard,
+    snowboard,
+  };
+
+  new GLTFLoader().load('./models/room-assets.glb', gltf => {
+    gltf.scene.traverse(node => {
+      if (node instanceof T.Mesh) {
+        const mats = Array.isArray(node.material) ? node.material : [node.material];
+        let isGlass = false;
+        for (const mat of mats) {
+          if (mat instanceof T.MeshStandardMaterial) {
+            if (mat.transparent && mat.opacity < .5) isGlass = true;
+            for (const tex of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.emissiveMap]) {
+              if (tex) tex.anisotropy = maxAniso;
+            }
+          }
+        }
+        node.castShadow = !isGlass;
+        node.receiveShadow = true;
+      }
+    });
+    for (const [assetName, anchor] of Object.entries(gltfBindings)) {
+      const model = gltf.scene.getObjectByName(assetName);
+      if (model) {
+        model.position.set(0, 0, 0);
+        model.rotation.set(0, 0, 0);
+        anchor.add(model);
+      }
+    }
+    render();
+  }, undefined, err => {
+    console.error('Failed to load 3D room assets:', err);
+  });
+
   const sittingHeight=1.55,standingHeight=2.12;
   let angle=.69,pitch=.50,desiredHeight=sittingHeight;
   let pointer: RoomPointer | null = null;
@@ -291,17 +475,19 @@ function buildRoom() {
     step();
   }
   target(liftControl,toggleDesk,'Desk controls · Raise desk');
+
   function render(){
     const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/Math.max(1,h);
     if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())) renderer.setSize(w,h,false);
     const roomView=Math.max(11.6,15.5/aspect);
     const view=T.MathUtils.lerp(roomView,Math.max(3.35,3.40/aspect),pinboardZoom);
-    Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:T.MathUtils.lerp(.1,4.85,pinboardZoom),far:90});camera.updateProjectionMatrix();
+    Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:T.MathUtils.lerp(.1,5.38,pinboardZoom),far:90});camera.updateProjectionMatrix();
     camera.position.set(roomCenter+20*Math.sin(angle)*Math.cos(pitch),1.85+20*Math.sin(pitch),20*Math.cos(angle)*Math.cos(pitch));
     const focus=new T.Vector3(roomCenter,1.85,0).lerp(pinboard.position,pinboardZoom);
     camera.position.lerp(new T.Vector3(pinboard.position.x,pinboard.position.y,pinboard.position.z+6),pinboardZoom);
     camera.lookAt(focus);viewer.pose(aspect,view,roomCenter);cats.pose(aspect,view,focus);renderer.render(scene,camera);viewer.align();
   }
+
   const ray=new T.Raycaster();
   // Chrome sends trackpad pinches as Ctrl+wheel events on the room canvas.
   canvas.addEventListener('wheel',event=>{
