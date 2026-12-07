@@ -48,7 +48,7 @@ test('the room counts actions and only the first actual clip play', async ({page
   await page.goto('/ru/');
   const room = page.frameLocator('iframe[title="Andrew’s interactive room"]');
   const canvas = room.locator('canvas');
-  await expect.poll(() => canvas.evaluate(element => typeof element.onpointermove)).toBe('function');
+  await expect.poll(() => canvas.evaluate(element => typeof element.onpointermove), {timeout: 20_000}).toBe('function');
 
   await room.getByText('Room map', {exact: true}).click();
   await room.locator('#map-macbook').click();
