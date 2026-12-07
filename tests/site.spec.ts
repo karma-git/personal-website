@@ -75,6 +75,8 @@ test('the room counts actions and only the first actual clip play', async ({page
   await expect(room.locator('#device-controls')).toBeHidden();
   await room.getByText('Room map', {exact: true}).click();
   await room.locator('#map-phone').click();
+  await expect(room.locator('#phone-home a')).toHaveCount(8);
+  await room.getByRole('button', {name: 'Ролики'}).click();
   await expect(room.getByRole('heading', {name: 'Ролики'})).toBeVisible();
   await expect(clip).toHaveAttribute('src', /tetnuldi-t2-0220-0300\.mp4$/);
   await expect(clip).toHaveAttribute('preload', 'none');

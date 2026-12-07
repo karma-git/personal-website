@@ -1,7 +1,7 @@
 import {trackRoomEvent} from './analytics.js';
 import {requireElement} from './dom.js';
 import {catPerches,catViewer} from './cats.js';
-import {afterHoursPoster,profileBoard} from './profile-board.js';
+import {afterHoursPoster} from './after-hours.js';
 import {filmGear} from './film-gear.js';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -173,76 +173,10 @@ function buildRoom() {
 
   const clickTargets: T.Object3D[]=[];
   function target(object: T.Object3D,action: () => void,title: string){object.userData={action,title};clickTargets.push(object);}
-  const textureLoader=new T.TextureLoader();
-  function loadPanelImage(parent: T.Object3D,x: number,y: number,z: number,width: number,height: number,url: string,background: string){
-    const backing=label(parent,x,y,z,width,height,(ctx,w,h)=>{
-      ctx.fillStyle=background;
-      ctx.fillRect(0,0,w,h);
-    });
-    textureLoader.load(url,texture=>{
-      const aspect=texture.image.naturalWidth/texture.image.naturalHeight;
-      const imageWidth=Math.min(width,height*aspect);
-      const imageHeight=imageWidth/aspect;
-      texture.colorSpace=T.SRGBColorSpace;
-      texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-      const image=new T.Mesh(new T.PlaneGeometry(imageWidth,imageHeight),
-        new T.MeshBasicMaterial({map:texture,transparent:true,toneMapped:false}));
-      image.position.copy(backing.position);
-      image.position.z+=.001;
-      parent.add(image);
-      render();
-    },undefined,()=>{});
-  }
-
-  const pinboard=group(scene,-2.36,3.10,-3.43);
-  const pinboardControls=requireElement('#pinboard-controls');
-  const leavePinboard=requireElement('#leave-pinboard');
-  let pinboardActive=false, pinboardZoom=0, pinboardFrame=0;
-  const firstProfileTarget=clickTargets.length;
-  profileBoard(pinboard, {group,hitbox,label,loadPanelImage,target,zoom:openPinboard,isZoomed:()=>pinboardZoom===1});
-  const profileTargets=clickTargets.slice(firstProfileTarget);
-
-  function animatePinboard(destination: number, done?: () => void) {
-    cancelAnimationFrame(pinboardFrame);
-    const start=performance.now(), initial=pinboardZoom;
-    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 560;
-    function tick(now: number) {
-      const elapsed=Math.min(1,(now-start)/duration);
-      pinboardZoom=T.MathUtils.lerp(initial,destination,elapsed*elapsed*(3-2*elapsed));
-      render();
-      if(elapsed<1) pinboardFrame=requestAnimationFrame(tick);
-      else done?.();
-    }
-    pinboardFrame=requestAnimationFrame(tick);
-  }
-
-  function openPinboard() {
-    if(pinboardActive||viewer.active)return;
-    pinboardActive=true;
-    document.body.classList.add('zooming-pinboard');
-    pinboardControls.hidden=false;
-    leavePinboard.focus();
-    animatePinboard(1);
-  }
-
-  function closePinboard() {
-    animatePinboard(0,()=>{
-      pinboardActive=false;
-      document.body.classList.remove('zooming-pinboard');
-      pinboardControls.hidden=true;
-      canvas.focus({preventScroll:true});
-      render();
-    });
-  }
-
-  leavePinboard.addEventListener('click',closePinboard);
-  window.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&pinboardActive)closePinboard();
-  });
 
   const cv=cvTerminal(canvas),blog=blogTerminal(canvas);
   const perches=catPerches(top,{group,hitbox,target},id=>cats.open(id));
-  const cats=catViewer({canvas,camera,render,perches,available:()=>!viewer.active&&!pinboardActive});
+  const cats=catViewer({canvas,camera,render,perches,available:()=>!viewer.active});
 
   function laptop(x: number, mac: boolean) {
     const g=group(top,x,.105,.15,mac?-.15:.12);
@@ -316,11 +250,11 @@ function buildRoom() {
   hitbox(phone,0,.02,0,.54,.08,.31);
   const phoneScreen=label(phone,.010,.022,0,.435,.222,(ctx,w,h)=>{
     const g=ctx.createLinearGradient(0,0,w,h);
-    g.addColorStop(0,'#1c334d');g.addColorStop(1,'#362447');
+    g.addColorStop(0,'#f99373');g.addColorStop(1,'#513269');
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
     ctx.fillStyle='#ffffff24';ctx.beginPath();ctx.arc(w/2,h/2,88,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#e3f4ff';ctx.font='900 120px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('▶',w/2+8,h/2);
+    ctx.fillText('iFruit',w/2,h/2);
   });
   phoneScreen.rotation.x=-Math.PI/2;
 
@@ -367,8 +301,9 @@ function buildRoom() {
 
   const viewer=devices({camera,render,canvas,tvScreen:screenOff,phone});
   const showPhone=()=>viewer.open('phone');
-  target(phone,showPhone,'Phone · Clips');
-  target(snowboard,showPhone,'Snowboard · Watch clip');
+  target(phone,showPhone,'iFruit');
+  const showSnowboarding=()=>viewer.open('phone','snow');
+  target(snowboard,showSnowboarding,'Snowboard · Watch clip');
   const showLongboarding=()=>viewer.open('phone','skate');
   target(skateboard,showLongboarding,'Skateboard · Watch clip');
 
@@ -417,7 +352,6 @@ function buildRoom() {
     dualsense: pad,
     sofa,
     coffee_table: table,
-    pinboard_frame: pinboard,
     pegboard_gear: pegboard,
     skateboard,
     snowboard,
@@ -479,12 +413,10 @@ function buildRoom() {
   function render(){
     const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/Math.max(1,h);
     if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())) renderer.setSize(w,h,false);
-    const roomView=Math.max(11.6,15.5/aspect);
-    const view=T.MathUtils.lerp(roomView,Math.max(3.35,3.40/aspect),pinboardZoom);
-    Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:T.MathUtils.lerp(.1,5.38,pinboardZoom),far:90});camera.updateProjectionMatrix();
+    const view=Math.max(11.6,15.5/aspect);
+    Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:.1,far:90});camera.updateProjectionMatrix();
     camera.position.set(roomCenter+20*Math.sin(angle)*Math.cos(pitch),1.85+20*Math.sin(pitch),20*Math.cos(angle)*Math.cos(pitch));
-    const focus=new T.Vector3(roomCenter,1.85,0).lerp(pinboard.position,pinboardZoom);
-    camera.position.lerp(new T.Vector3(pinboard.position.x,pinboard.position.y,pinboard.position.z+6),pinboardZoom);
+    const focus=new T.Vector3(roomCenter,1.85,0);
     camera.lookAt(focus);viewer.pose(aspect,view,roomCenter);cats.pose(aspect,view,focus);renderer.render(scene,camera);viewer.align();
   }
 
@@ -495,14 +427,14 @@ function buildRoom() {
   },{passive:false});
   function hit(e: PointerEvent): RoomTarget | undefined{const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
     const perch = cats.perch;
-    const targets = perch ? [perch] : pinboardActive ? profileTargets : clickTargets;
+    const targets = perch ? [perch] : clickTargets;
     let obj: T.Object3D | null | undefined = ray.intersectObjects(targets, true)[0]?.object;
     while (obj && !obj.userData.action) obj = obj.parent;
     return obj?.userData as RoomTarget | undefined;}
-  canvas.onpointerdown=e=>{if(viewer.active||(pinboardActive&&pinboardZoom!==1))return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointerdown=e=>{if(viewer.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(viewer.active||cats.active)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.moved ||= Math.hypot(dx,dy)>5;
-    if(pinboardActive||cats.active)return;
+    if(cats.active)return;
     angle=T.MathUtils.clamp(pointer.angle-dx*.006,.08,1.46);pitch=T.MathUtils.clamp(pointer.pitch+dy*.004,.24,.94);status.textContent='';render();};
   canvas.onpointerup=e=>{if(pointer&&!pointer.moved){const item=hit(e);if(cats.active){if(item)cats.stroke();}else item?.action();}pointer=null;};
   canvas.onpointercancel=()=>{pointer=null;};
@@ -513,12 +445,11 @@ function buildRoom() {
     ipod:()=>openLaptop(ipod,music),
     macbook:()=>openLaptop(macbookScreen,cv),
     razer:()=>openLaptop(razerScreen,blog),
-    pinboard:openPinboard,
     nisya:()=>cats.open('nisya'),
     mars:()=>cats.open('mars'),
     tv:showChannels,
     phone:showPhone,
-    snow:showPhone,
+    snow:showSnowboarding,
     skate:showLongboarding,
     desk:toggleDesk,
     reset:()=>{angle=.69;pitch=.50;render();},
@@ -527,7 +458,7 @@ function buildRoom() {
     requireElement('#map-'+name).addEventListener('click',()=>{
       map.open=false;
       canvas.focus({preventScroll:true});
-      if(!viewer.active&&!pinboardActive&&!cats.active)action();
+      if(!viewer.active&&!cats.active)action();
     });
   }
   document.addEventListener('pointerdown',event=>{
@@ -541,7 +472,7 @@ function buildRoom() {
     }
   });
   canvas.addEventListener('keydown',e=>{
-    if(viewer.active||pinboardActive||cats.active||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(viewer.active||cats.active||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
     const key=e.key.toLowerCase();
     if(key==='d')toggleDesk();
     if(key==='c')actions.macbook();
