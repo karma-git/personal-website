@@ -2,9 +2,9 @@ import {mediaBase} from './media.js';
 import {requireElement} from './dom.js';
 const bucket = mediaBase + 'ipod/';
 const tracks = [
-  {title: 'Надо было ставить линукс V.2.0.0', file: 'linux.mp3'},
-  {title: 'QA не плюй мне в душу', file: 'qa.mp3'},
-  {title: 'Не мотивированное говно', file: 'not-motivated.mp3'},
+  {title: 'Надо было ставить линукс V.2.0.0', file: 'linux.mp3', cover: 'linux-6b0451fbc0.webp'},
+  {title: 'QA не плюй мне в душу', file: 'qa.mp3', cover: 'qa-cb4677cb58.webp'},
+  {title: 'Не мотивированное говно', file: 'not-motivated.mp3', cover: 'not-motivated-8d520490f1.webp'},
 ];
 
 function clock(seconds: number) {
@@ -16,6 +16,12 @@ export function musicPlayer(canvas: HTMLCanvasElement, sound: HTMLButtonElement)
   const dialog = requireElement<HTMLDialogElement>('#music-player');
   const audio = requireElement<HTMLAudioElement>('#music-audio', dialog);
   const title = requireElement('#music-track', dialog);
+  const covers = document.querySelectorAll<HTMLImageElement>('.ipod-cover');
+  for (const cover of covers) {
+    cover.addEventListener('error', () => {
+      if (cover.src.startsWith(bucket)) cover.src = './covers/' + tracks[current].cover;
+    });
+  }
   const play = requireElement('#music-play', dialog);
   const mini = requireElement('#music-mini');
   const miniOpen = requireElement<HTMLButtonElement>('#music-mini-open', mini);
@@ -78,6 +84,7 @@ export function musicPlayer(canvas: HTMLCanvasElement, sound: HTMLButtonElement)
     title.textContent = miniTrack.textContent = track.title;
     miniOpen.setAttribute('aria-label', 'Open iPod · ' + track.title);
     buttons.forEach((button, i) => button.setAttribute('aria-current', i === current ? 'true' : 'false'));
+    for (const cover of covers) cover.src = new URL(track.cover, bucket).href;
     audio.src = new URL(track.file, bucket).href;
     updateTime();
     if (autoplay) start();

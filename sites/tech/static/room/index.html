@@ -7,9 +7,8 @@
     <button id="map-razer" type="button">Razer <small>Tech Blog</small></button>
     <button id="map-nisya" type="button">Nisya <small>Left perch</small></button>
     <button id="map-mars" type="button">Mars <small>Right perch</small></button>
-    <button id="map-pinboard" type="button">Pinboard</button>
     <button id="map-tv" type="button">TV &amp; PlayStation</button>
-    <button id="map-phone" type="button">Phone <small>Clips</small></button>
+    <button id="map-phone" type="button">iFruit</button>
     <button id="map-snow" type="button">Snowboard</button>
     <button id="map-skate" type="button">Skateboard</button>
     <button id="map-desk" type="button">Adjust desk height</button>
@@ -19,18 +18,32 @@
 <main><div class="intro"><small>DEVOPS / SRE</small><h1>After hours<span>.</span></h1></div><canvas tabindex="0" aria-keyshortcuts="D C B M" aria-label="Interactive model of Andrew’s room. Drag to rotate. Press D to adjust the desk, C for the MacBook CV, B for the Razer Tech Blog, or M for the music player."></canvas><div id="status" role="status"></div><div id="device-screen" hidden>
 <a id="broadcast" target="_blank" rel="noopener noreferrer"><i class="sun"></i><i class="terrain"></i><small></small><strong></strong><span>Open channel ↗</span></a>
 </div>
-<section id="phone" aria-label="Video player" hidden>
+<section id="phone" aria-label="iFruit" hidden>
+  <section id="phone-home"><h2>iFruit</h2><div class="apps">
+    <a href="https://www.linkedin.com/in/a-horbach/" target="_blank" rel="noopener noreferrer"><img src="social/linkedin.svg" alt="" style="background:#b7d8f6">LinkedIn</a>
+    <a href="https://github.com/karma-git" target="_blank" rel="noopener noreferrer"><img src="social/github.svg" alt="" style="background:#d9d3e6">GitHub</a>
+    <a data-embed="https://www.instagram.com/a__horbach/embed/" href="https://www.instagram.com/a__horbach/" target="_blank" rel="noopener noreferrer"><img src="social/instagram.svg" alt="" style="background:#fac0c7">Instagram</a>
+    <a href="https://t.me/a_horbach" target="_blank" rel="noopener noreferrer"><img src="social/telegram.svg" alt="" style="background:#afdaec">Telegram</a>
+    <a data-embed="https://t.me/devopsi/120?embed=1" href="https://t.me/devopsi" target="_blank" rel="noopener noreferrer"><img src="social/telegram.svg" alt="" style="background:#adcdd8">DevOps notes</a>
+    <a data-embed="https://www.youtube-nocookie.com/embed/videoseries?list=UU5FEha9Yo9JOcdVMUW3FPWA" href="https://www.youtube.com/@andrewhorbach" target="_blank" rel="noopener noreferrer"><img src="social/youtube.svg" alt="" style="background:#ffb5a7">YouTube · Personal</a>
+    <a data-embed="https://www.youtube-nocookie.com/embed/videoseries?list=UUJMspkBEYb0vlfm1OKtGUMA" href="https://www.youtube.com/@karma-gg-gaming/videos" target="_blank" rel="noopener noreferrer"><img src="social/youtube.svg" alt="" style="background:#f8c3a9">YouTube · Gaming</a>
+    <a href="https://www.twitch.tv/karma_k8s" target="_blank" rel="noopener noreferrer"><img src="social/twitch.svg" alt="" style="background:#dbc7fb">Twitch</a>
+    <button id="open-clips"><b aria-hidden="true">▶</b><span>Clips</span></button>
+  </div></section>
+  <section id="phone-browser" hidden>
+    <header><button id="browser-back" type="button">← iFruit</button><span id="browser-domain"></span></header>
+    <article><h2 id="browser-title"></h2><p id="browser-handle"></p><div id="browser-content"></div>
+      <a id="browser-external" target="_blank" rel="noopener noreferrer"></a>
+    </article>
+  </section>
   <div id="player"></div>
   <section id="phone-library" aria-labelledby="phone-library-title">
     <h2 id="phone-library-title">Clips</h2>
+    <button id="phone-back">← iFruit</button>
     <ul id="phone-clips"></ul>
   </section>
 </section>
 <nav id="device-controls" aria-label="Device controls" hidden><button id="prev" aria-label="Previous">←</button><button id="exit-device">Back to room</button><button id="next" aria-label="Next">→</button><a id="device-link"></a><span id="device-state" class="sr-only" aria-live="polite"></span></nav>
-<div id="pinboard-controls" hidden>
-  <button id="leave-pinboard" type="button">← Back to room <kbd>Esc</kbd></button>
-  <nav id="pinboard-links" aria-label="Social profiles"></nav>
-</div>
 <section id="cat-controls" aria-labelledby="cat-title" hidden>
   <h2 id="cat-title"></h2>
   <p id="cat-status" role="status"></p>
@@ -42,7 +55,7 @@
 </section>
 <section id="music-mini" aria-label="iPod mini-player" hidden>
   <button id="music-mini-open" type="button" aria-controls="music-player">
-    <span class="music-mini-icon" aria-hidden="true">♫</span>
+    <img class="music-mini-icon ipod-cover" width="29" height="29" alt="" loading="lazy">
     <span class="music-mini-label"><strong id="music-mini-track"></strong><small id="music-mini-state">iPod</small></span>
   </button>
   <div class="music-mini-controls" role="group" aria-label="Playback controls">
@@ -99,7 +112,7 @@
     <form method="dialog"><button>Minimize <kbd>Esc</kbd></button></form>
   </header>
   <div class="music-display">
-    <strong id="music-track"></strong>
+    <div class="music-now-playing"><img class="ipod-cover" width="92" height="92" alt="" loading="lazy"><strong id="music-track"></strong></div>
     <input id="music-seek" type="range" min="0" max="0" value="0" step="any" aria-label="Playback position" disabled>
     <div class="music-time"><span id="music-elapsed">0:00</span><span id="music-duration">–:–</span></div>
     <p id="music-status" role="status" hidden></p>

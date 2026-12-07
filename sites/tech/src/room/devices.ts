@@ -1,3 +1,4 @@
+import {phoneBrowser} from './phone-browser.js';
 import {mediaBase} from './media.js';
 import type {Object3D, OrthographicCamera} from 'three';
 import {trackRoomEvent} from './analytics.js';
@@ -40,6 +41,7 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
   const player=el('player');
   const link=requireElement<HTMLAnchorElement>('#device-link');
   const russian=location.pathname.startsWith('/ru/');
+  const browser=phoneBrowser(russian);
   const objects={tv:tvScreen,phone:phoneModel};
   const clipButtons = new Map<ClipKind, HTMLButtonElement>();
   let mode: DeviceKind | null = null;
@@ -47,7 +49,7 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
   let index=0,progress=0,frame=0,ready=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   el('phone-library-title').textContent=russian?'Ролики':'Clips';
-  el('map-phone').textContent=russian?'Телефон · Ролики':'Phone · Clips';
+  requireElement('span',el('open-clips')).textContent=el('phone-library-title').textContent;
   for (const kind of phoneClips) {
     const clip=clips[kind];
     const row=document.createElement('li');
@@ -73,7 +75,7 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
     const isTV = current === 'tv';
     broadcast.hidden=!isTV;
     el('prev').hidden=el('next').hidden=!isTV;
-    link.hidden=isTV;
+    link.hidden=isTV || phone.classList.contains('home');
     let description;
     if(isTV){
       const [name,url]=channels[index];
@@ -83,7 +85,7 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
       description=name;
     }else{
       const clip=clips[selectedClip];
-      description=clip.title;
+      description=phone.classList.contains('home')?'iFruit':clip.title;
       link.textContent=russian?'Полное видео на YouTube ↗':'Full video on YouTube ↗';
       link.href='https://www.youtube.com/watch?v='+clip.id+'&t='+clip.start;
       link.target='_blank';link.rel='noopener noreferrer';
@@ -130,28 +132,41 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
     }
     frame=requestAnimationFrame(tick);
   }
-  function open(kind: DeviceKind, clip: ClipKind = phoneClips[0]){
+  function open(kind: DeviceKind, clip?: ClipKind){
     if(mode)return;
-    mode=kind;index=0;ready=false;selectedClip=clip;
+    mode=kind;index=0;ready=false;selectedClip=clip ?? phoneClips[0];
+    phone.classList.toggle('home',kind==='phone' && !clip);
     document.body.classList.add('inspecting');controls.hidden=false;update();
     el('exit-device').focus();
     animate(1,()=>{
       ready=true;
       if(kind === 'phone'){
-        showClip(selectedClip);
+        if(clip)showClip(selectedClip);
         phone.hidden=false;
       }else{screen.hidden=false;align();}
     });
   }
+  el('open-clips').onclick=()=>{
+    phone.classList.remove('home');
+    showClip(selectedClip);
+    update();
+    el('phone-back').focus();
+  };
+  el('phone-back').onclick=()=>{
+    clearPlayer();
+    phone.classList.add('home');
+    update();
+    el('open-clips').focus();
+  };
   function close(){
     if(!mode)return;
-    ready=false;screen.hidden=phone.hidden=true;clearPlayer();
+    ready=false;screen.hidden=phone.hidden=true;browser.close();clearPlayer();
     animate(0,()=>{mode=null;controls.hidden=true;document.body.classList.remove('inspecting');canvas.focus({preventScroll:true});render();});
   }
   el('prev').onclick=()=>change(-1);el('next').onclick=()=>change(1);el('exit-device').onclick=close;
   window.addEventListener('keydown',e=>{
     if(!mode)return;
-    if(e.key==='Escape'){e.preventDefault();close();}
+    if(e.key==='Escape'){e.preventDefault();if(!browser.back())close();}
     if(mode==='tv'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();change(e.key==='ArrowRight'?1:-1);}
   });
   function pose(aspect: number,roomView: number,roomCenter: number){
