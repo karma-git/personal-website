@@ -17,6 +17,7 @@ interface RoomPointer {
   y: number;
   angle: number;
   pitch: number;
+  centerX: number;
   moved: boolean;
 }
 
@@ -389,6 +390,12 @@ function buildRoom() {
 
   const sittingHeight=1.55,standingHeight=2.12;
   let angle=.69,pitch=.50,desiredHeight=sittingHeight;
+  const mobileViewWidth = 8.4;
+  const mobileStartX = -1.6;
+  let mobileCenterX = mobileStartX;
+  function mobileFraming() {
+    return canvas.clientWidth <= 760 && canvas.clientWidth < canvas.clientHeight;
+  }
   let pointer: RoomPointer | null = null;
   let liftFrame=0;
   function toggleDesk(){
@@ -413,11 +420,13 @@ function buildRoom() {
   function render(){
     const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/Math.max(1,h);
     if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())) renderer.setSize(w,h,false);
-    const view=Math.max(11.6,15.5/aspect);
+    const mobile=mobileFraming();
+    const centerX=mobile ? mobileCenterX : roomCenter;
+    const view=mobile ? mobileViewWidth/aspect : Math.max(11.6,15.5/aspect);
     Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:.1,far:90});camera.updateProjectionMatrix();
-    camera.position.set(roomCenter+20*Math.sin(angle)*Math.cos(pitch),1.85+20*Math.sin(pitch),20*Math.cos(angle)*Math.cos(pitch));
-    const focus=new T.Vector3(roomCenter,1.85,0);
-    camera.lookAt(focus);viewer.pose(aspect,view,roomCenter);cats.pose(aspect,view,focus);renderer.render(scene,camera);viewer.align();
+    camera.position.set(centerX+20*Math.sin(angle)*Math.cos(pitch),1.85+20*Math.sin(pitch),20*Math.cos(angle)*Math.cos(pitch));
+    const focus=new T.Vector3(centerX,1.85,0);
+    camera.lookAt(focus);viewer.pose(aspect,view,centerX);cats.pose(aspect,view,focus);renderer.render(scene,camera);viewer.align();
   }
 
   const ray=new T.Raycaster();
@@ -431,11 +440,17 @@ function buildRoom() {
     let obj: T.Object3D | null | undefined = ray.intersectObjects(targets, true)[0]?.object;
     while (obj && !obj.userData.action) obj = obj.parent;
     return obj?.userData as RoomTarget | undefined;}
-  canvas.onpointerdown=e=>{if(viewer.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointerdown=e=>{if(viewer.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,centerX:mobileCenterX,moved:false};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(viewer.active||cats.active)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.moved ||= Math.hypot(dx,dy)>5;
     if(cats.active)return;
-    angle=T.MathUtils.clamp(pointer.angle-dx*.006,.08,1.46);pitch=T.MathUtils.clamp(pointer.pitch+dy*.004,.24,.94);status.textContent='';render();};
+    if(mobileFraming()){
+      const unitsPerPixel=mobileViewWidth/(canvas.clientWidth*Math.cos(angle));
+      mobileCenterX=T.MathUtils.clamp(pointer.centerX-dx*unitsPerPixel,-4,5.5);
+    }else{
+      angle=T.MathUtils.clamp(pointer.angle-dx*.006,.08,1.46);
+    }
+    pitch=T.MathUtils.clamp(pointer.pitch+dy*.004,.24,.94);status.textContent='';render();};
   canvas.onpointerup=e=>{if(pointer&&!pointer.moved){const item=hit(e);if(cats.active){if(item)cats.stroke();}else item?.action();}pointer=null;};
   canvas.onpointercancel=()=>{pointer=null;};
   canvas.onpointerleave=()=>{status.textContent='';};
@@ -452,7 +467,7 @@ function buildRoom() {
     snow:showSnowboarding,
     skate:showLongboarding,
     desk:toggleDesk,
-    reset:()=>{angle=.69;pitch=.50;render();},
+    reset:()=>{mobileCenterX=mobileStartX;angle=.69;pitch=.50;render();},
   };
   for(const [name,action] of Object.entries(actions)){
     requireElement('#map-'+name).addEventListener('click',()=>{
