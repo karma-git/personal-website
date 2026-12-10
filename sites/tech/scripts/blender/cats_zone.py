@@ -295,13 +295,22 @@ def _build_cat_parts(cat_id: str, side: int) -> dict[str, bpy.types.Object]:
     mat_outer_bed = fabric_mat('mat_perch_canvas', '#5d626e', '#4c505b', roughness=0.88, weave_freq=56, seed=41)
     mat_sherpa = fabric_mat('mat_perch_sherpa', '#aca59a', '#c4bdb1', roughness=0.94, weave_freq=48, seed=93, uv_scale=(3.0, 3.0))
 
-    add_beveled_box(perch, f'{cat_id}_clamp_jaw', (-side * 0.18, -0.40, 0.0), (0.22, 0.17, 0.18), mat_clamp, bevel=0.014)
-    add_cyl(perch, f'{cat_id}_clamp_screw', (-side * 0.21, -0.52, 0.0), 0.022, 0.11, mat_brass)
-    add_cyl(perch, f'{cat_id}_clamp_knob', (-side * 0.21, -0.57, 0.0), 0.048, 0.028, mat_brass, bevel=0.006)
-    add_tube(perch, f'{cat_id}_perch_arm', [(-side * 0.18, -0.32, 0.0), (-side * 0.12, -0.16, 0.0), (-side * 0.03, -0.02, 0.0)], radius=0.038, mat=mat_clamp)
+    # Perch center is 0.18 beyond the tabletop edge and 0.37 above its center.
+    # The C-clamp spine goes outside the slab, with jaws above and below it.
+    add_beveled_box(perch, f'{cat_id}_clamp_spine', (-side*.124, -.37, 0),
+                    (.074, .256, .18), mat_clamp, bevel=.015)
+    for y in (-.475, -.266):
+        add_beveled_box(perch, f'{cat_id}_clamp_jaw', (-side*.224, y, 0),
+                        (.265, .042, .18), mat_clamp, bevel=.010)
+    add_cyl(perch, f'{cat_id}_clamp_screw', (-side*.271, -.499, 0), .022, .090, mat_brass)
+    add_cyl(perch, f'{cat_id}_clamp_knob', (-side*.271, -.552, 0), .044, .025, mat_brass, bevel=.006)
+    add_tube(perch, f'{cat_id}_perch_arm', [
+        (-side*.121, -.276, 0), (-side*.088, -.207, 0),
+        (0, -.125, 0), (side*.055, -.085, 0),
+    ], radius=.035, mat=mat_clamp)
     add_ellipsoid(perch, f'{cat_id}_bed_shell', (0.0, 0.015, 0.0), (0.57, 0.12, 0.43), mat_outer_bed, subdivisions=3)
     add_ellipsoid(perch, f'{cat_id}_bed_pillow', (0.0, 0.072, 0.0), (0.47, 0.082, 0.34), mat_sherpa, subdivisions=3)
-    _build_quilted_bolster(perch, f'{cat_id}_bolster_ring', mat_sher) if False else _build_quilted_bolster(perch, f'{cat_id}_bolster_ring', mat_sherpa)
+    _build_quilted_bolster(perch, f'{cat_id}_bolster_ring', mat_sherpa)
 
     # 2. SEAMLESS SCULPTED BODY + TUCKED PAWS
     body = make_anchor(f'{cat_id}_body')

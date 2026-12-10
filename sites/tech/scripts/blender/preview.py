@@ -92,6 +92,7 @@ if __name__ == '__main__':
     from lib import link_obj, make_anchor
     from room_shell import build_room_shell
     from desk_zone import (
+        LAPTOP_BASE_HEIGHT,
         build_desk_base,
         build_desk_top,
         build_ipod,
@@ -99,7 +100,6 @@ if __name__ == '__main__':
         build_macbook,
         build_phone,
         build_razer,
-        build_stool,
     )
 
     build_room_shell()
@@ -107,18 +107,21 @@ if __name__ == '__main__':
     link_obj(build_desk_base(), desk, (0.0, 0.0, 0.0))
     top = make_anchor('preview_top', desk, (0.0, 1.55, 0.0))
     link_obj(build_desk_top(), top, (0.0, 0.0, 0.0))
-    link_obj(build_lift_control(), top, (1.49, -0.09, 0.84))
-    link_obj(build_razer(), top, (-0.77, 0.105, 0.15), (0.0, 0.12, 0.0))
-    link_obj(build_macbook(), top, (0.61, 0.105, 0.15), (0.0, -0.15, 0.0))
-    link_obj(build_ipod(), top, (-0.04, 0.082, 0.55), (0.0, -0.24, 0.0))
-    link_obj(build_phone(), top, (-1.85, 0.725, -0.01), (0.0, -0.12, 0.0))
-    link_obj(build_stool(), None, (-1.76, 0.0, 0.42))
+    link_obj(build_lift_control(), top, (1.77, -0.09, 1.12))
+    link_obj(build_razer(), top, (-.89, LAPTOP_BASE_HEIGHT, -.22), (0.0, 0.12, 0.0))
+    link_obj(build_macbook(), top, (.65, LAPTOP_BASE_HEIGHT, -.22), (0.0, -0.15, 0.0))
+    link_obj(build_ipod(), top, (-.30, .084, .73), (0.0, -0.24, 0.0))
+    link_obj(build_phone(), top, (-1.60, .101, .72), (0.0, -0.12, 0.0))
+    from desk_portrait import build_aeron, build_desk_portrait
+
+    for build in (build_aeron, build_desk_portrait):
+        link_obj(build(), desk, (.80, 0, 1.70), (0, math.pi + .19, 0))
 
     from cats_zone import build_all_cats
     all_cats = build_all_cats()
-    for cid, cx_pos, cside in [('nisya', -2.48, -1), ('mars', 2.48, 1)]:
+    for cid, cside in [('nisya', -1), ('mars', 1)]:
         parts = all_cats[cid]
-        p_grp = link_obj(parts['perch'], top, (cx_pos, 0.37, 0.04))
+        p_grp = link_obj(parts['perch'], top, (cside * 2.86, .37, .55))
         pet_grp = make_anchor(f'preview_pet_{cid}', p_grp, (0.0, 0.16, 0.008), (0.0, cside * 0.25, 0.0))
         link_obj(parts['body'], pet_grp, (0.0, 0.0, 0.0))
         link_obj(parts['head'], pet_grp, (-0.235, 0.108, 0.086), (0.0, -0.18, 0.0))
@@ -137,7 +140,7 @@ if __name__ == '__main__':
         build_tv,
     )
 
-    media = make_anchor('preview_media', None, (1.23, 0.0, -2.64))
+    media = make_anchor('preview_media', None, (1.23, 0.0, -2.20))
     link_obj(build_media_console(), media)
     link_obj(build_tv(), media, (-0.30, 1.99, 0.0))
     link_obj(build_ps5(), media, (1.43, 1.39, 0.06))
@@ -150,8 +153,8 @@ if __name__ == '__main__':
     link_obj(build_snowboard(), None, (6.00, 2.70, -3.37), (0.0, 0.0, -0.14))
 
     setup_studio_lighting()
-    render_ortho(os.path.join(out_dir, '03b_nisya_v2.png'), (-0.68, 3.10, 4.15), (-3.58, 2.13, 3.03), ortho_scale=1.48, res=(1024, 768))
-    render_ortho(os.path.join(out_dir, '03b_mars_v2.png'), (-0.68, 3.10, -0.80), (-3.58, 2.13, -1.93), ortho_scale=1.48, res=(1024, 768))
+    render_ortho(os.path.join(out_dir, '03b_nisya_v2.png'), (-0.17, 3.10, 4.53), (-3.07, 2.13, 3.41), ortho_scale=1.48, res=(1024, 768))
+    render_ortho(os.path.join(out_dir, '03b_mars_v2.png'), (-0.17, 3.10, -1.19), (-3.07, 2.13, -2.31), ortho_scale=1.48, res=(1024, 768))
     render_ortho(os.path.join(out_dir, '04_lounge_ps5_sofa.png'), (6.2, 5.8, 6.8), (1.15, 1.15, -0.20), ortho_scale=6.2, res=(1280, 860))
     render_ortho(os.path.join(out_dir, '05_walls_gear_boards.png'), (6.8, 4.4, 4.5), (4.65, 3.05, -3.35), ortho_scale=4.4, res=(1280, 860))
     angle, pitch = 0.69, 0.50
@@ -159,6 +162,3 @@ if __name__ == '__main__':
     cy = 1.85 + 20.0 * math.sin(pitch)
     cz = 20.0 * math.cos(angle) * math.cos(pitch)
     render_ortho(os.path.join(out_dir, '06_full_room_diorama.png'), (cx, cy, cz), (0.94, 1.85, 0.0), ortho_scale=14.8, res=(1440, 920))
-
-
-

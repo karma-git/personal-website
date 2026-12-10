@@ -20,8 +20,8 @@ interface CatViewerOptions {
 }
 
 const cats = [
-  {name:'Anissa (Nisya)', id:'nisya', x:-2.48, side:-1},
-  {name:'Marcel (Mars)', id:'mars', x:2.48, side:1},
+  {name:'Anissa (Nisya)', id:'nisya', side:-1},
+  {name:'Marcel (Mars)', id:'mars', side:1},
 ] as const;
 
 export type CatId = (typeof cats)[number]['id'];
@@ -32,7 +32,7 @@ export function catPerches(
   open: (id: CatId) => void,
 ): Record<CatId, CatModel> {
   return Object.fromEntries(cats.map(cat => {
-    const perch = group(desk, cat.x, .37, .04);
+    const perch = group(desk, cat.side * 2.86, .37, .55);
     hitbox(perch, 0, .15, 0, 1.08, .52, .84);
 
     const pet = group(perch, 0, .16, .008, cat.side * .25);

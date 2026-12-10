@@ -147,11 +147,10 @@ function buildRoom() {
   // Soft floor & wall contact ambient-occlusion decals to ground furniture like a path-traced bake.
   aoDecal(scene, .93, .042, 2.38, 3.45, 1.65, .62);
   aoDecal(scene, .93, .072, .50, 2.15, 1.20, .48);
-  aoDecal(scene, 1.23, .042, -2.64, 4.45, 1.28, .58);
-  aoDecal(scene, -1.76, .042, .42, 1.18, 1.18, .44);
+  aoDecal(scene, 1.23, .042, -2.20, 4.45, 1.28, .58);
   aoDecal(scene, -1.38, .042, -2.82, .88, .88, .45);
-  aoDecal(scene, -3.62, .042, 2.31, 1.62, .65, .52);
-  aoDecal(scene, -3.62, .042, -1.21, 1.62, .65, .52);
+  aoDecal(scene, -3.62, .042, 2.60, 1.62, .65, .52);
+  aoDecal(scene, -3.62, .042, -1.50, 1.62, .65, .52);
   aoDecal(scene, -2.36, 3.08, -3.465, 3.26, 2.62, .50, true);
   aoDecal(scene, .93, 3.59, -3.465, 3.04, 1.32, .46, true);
   aoDecal(scene, 3.52, 3.30, -3.465, 2.55, 2.16, .48, true);
@@ -168,7 +167,7 @@ function buildRoom() {
   deskLampLight.position.set(1.54,.84,-.24);
   top.add(deskLampLight);
 
-  const liftControl=group(top,1.49,-.09,.84);
+  const liftControl=group(top,1.77,-.09,1.12);
   hitbox(liftControl,0,0,0,.50,.20,.22);
   label(liftControl,0,.004,.093,.38,.125,paint('#1b1d28','#e8ddff',['↕  HEIGHT']));
 
@@ -180,7 +179,7 @@ function buildRoom() {
   const cats=catViewer({canvas,camera,render,perches,available:()=>!viewer.active});
 
   function laptop(x: number, mac: boolean) {
-    const g=group(top,x,.105,.15,mac?-.15:.12);
+    const g=group(top,x,.49,-.22,mac?-.15:.12);
     hitbox(g,0,.22,-.04,1.16,.66,.84);
     const lid=group(g,0,.033,-.36);
     lid.rotation.x=-.14;
@@ -218,8 +217,8 @@ function buildRoom() {
     target(g,()=>openLaptop(screen,mac?cv:blog),mac?'MacBook · Open CV':'Razer · Open Tech Blog');
     return {group: g, screen};
   }
-  const razer=laptop(-.77,false);
-  const macbook=laptop(.61,true);
+  const razer=laptop(-.89,false);
+  const macbook=laptop(.65,true);
   const razerScreen=razer.screen;
   const macbookScreen=macbook.screen;
 
@@ -229,7 +228,7 @@ function buildRoom() {
     terminal.open(rect.left+(1+point.x)*rect.width/2,rect.top+(1-point.y)*rect.height/2);
   }
 
-  const ipod=group(top,-.04,.082,.55,-.24);
+  const ipod=group(top,-.30,.084,.73,-.24);
   hitbox(ipod,0,.04,0,.34,.12,.46);
   const ipodDisplay=label(ipod,0,.061,-.085,.192,.144,(ctx,w,h)=>{
     const g=ctx.createLinearGradient(0,0,0,h);
@@ -246,8 +245,7 @@ function buildRoom() {
   ipodDisplay.rotation.x=-Math.PI/2;
   target(ipod,()=>openLaptop(ipod,music),'iPod · Music player');
 
-  const nas=group(top,-1.85,.395,-.07);
-  const phone=group(nas,0,.33,.06,-.12);
+  const phone=group(top,-1.60,.101,.72,-.12);
   hitbox(phone,0,.02,0,.54,.08,.31);
   const phoneScreen=label(phone,.010,.022,0,.435,.222,(ctx,w,h)=>{
     const g=ctx.createLinearGradient(0,0,w,h);
@@ -260,7 +258,7 @@ function buildRoom() {
   phoneScreen.rotation.x=-Math.PI/2;
 
   // Low media console and freestanding OLED television.
-  const media=group(scene,1.23,0,-2.64);
+  const media=group(scene,1.23,0,-2.20);
   const mediaConsoleAnchor=group(media,0,0,0);
   const tv=group(media,-.30,1.99,0);
   hitbox(tv,0,0,0,2.72,1.58,.18);
@@ -298,7 +296,12 @@ function buildRoom() {
 
   const sofa=group(scene,media.position.x+tv.position.x,0,2.38);
   const table=group(scene,sofa.position.x,0,.50);
-  const stool=group(scene,-1.76,0,.42);
+  const seatedDepth=1.70;
+  const seated=group(desk,.80,0,seatedDepth,Math.PI+.19);
+  aoDecal(seated,0,.042,0,1.36,1.36,.44);
+  const portraitTarget=hitbox(seated,0,2.13,-.06,.48,.59,.48);
+  const leavePortrait=requireElement<HTMLButtonElement>('#leave-portrait');
+  const portraitButton=requireElement<HTMLButtonElement>('#map-portrait');
 
   const viewer=devices({camera,render,canvas,tvScreen:screenOff,phone});
   const showPhone=()=>viewer.open('phone');
@@ -338,7 +341,8 @@ function buildRoom() {
     razer: razer.group,
     ipod,
     phone,
-    stool,
+    aeron: seated,
+    desk_portrait: seated,
     nisya_perch: perches.nisya.perch,
     nisya_body: perches.nisya.body,
     nisya_head: perches.nisya.head,
@@ -383,6 +387,10 @@ function buildRoom() {
         anchor.add(model);
       }
     }
+    if (seated.getObjectByName('desk_portrait')) {
+      portraitButton.disabled=false;
+      target(portraitTarget,openPortrait,'Andrew · Close-up');
+    }
     render();
   }, undefined, err => {
     console.error('Failed to load 3D room assets:', err);
@@ -398,6 +406,32 @@ function buildRoom() {
   }
   let pointer: RoomPointer | null = null;
   let liftFrame=0;
+  let portraitOpen=false;
+  function openPortrait(){
+    if(portraitButton.disabled)return;
+    portraitOpen=true;
+    document.body.classList.add('viewing-portrait');
+    leavePortrait.hidden=false;
+    status.textContent='';
+    canvas.style.cursor='';
+    leavePortrait.focus({preventScroll:true});
+    render();
+  }
+  function closePortrait(){
+    if(!portraitOpen)return;
+    portraitOpen=false;
+    document.body.classList.remove('viewing-portrait');
+    leavePortrait.hidden=true;
+    canvas.focus({preventScroll:true});
+    render();
+  }
+  leavePortrait.onclick=closePortrait;
+  window.addEventListener('keydown',event=>{
+    if(portraitOpen&&event.key==='Escape'){
+      event.preventDefault();
+      closePortrait();
+    }
+  });
   function toggleDesk(){
     desiredHeight=desiredHeight===sittingHeight?standingHeight:sittingHeight;
     liftControl.userData.title=desiredHeight===standingHeight?'Desk controls · Lower desk':'Desk controls · Raise desk';
@@ -411,6 +445,8 @@ function buildRoom() {
         top.position.y+=remaining*.16;
         liftFrame=requestAnimationFrame(step);
       }
+      // Roll clear of the keyboard and mouse as the tabletop lifts.
+      seated.position.z=seatedDepth+.39*T.MathUtils.smoothstep(top.position.y,sittingHeight,sittingHeight+.17);
       render();
     }
     step();
@@ -422,10 +458,16 @@ function buildRoom() {
     if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())) renderer.setSize(w,h,false);
     const mobile=mobileFraming();
     const centerX=mobile ? mobileCenterX : roomCenter;
-    const view=mobile ? mobileViewWidth/aspect : Math.max(11.6,15.5/aspect);
+    const view=portraitOpen ? Math.max(2.84,2.28/aspect)
+      : mobile ? mobileViewWidth/aspect : Math.max(11.6,15.5/aspect);
     Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:.1,far:90});camera.updateProjectionMatrix();
     camera.position.set(centerX+20*Math.sin(angle)*Math.cos(pitch),1.85+20*Math.sin(pitch),20*Math.cos(angle)*Math.cos(pitch));
     const focus=new T.Vector3(centerX,1.85,0);
+    if(portraitOpen){
+      seated.getWorldPosition(focus);
+      focus.y+=1.29;
+      camera.position.copy(focus).add(new T.Vector3(.34,.48,2.7));
+    }
     camera.lookAt(focus);viewer.pose(aspect,view,centerX);cats.pose(aspect,view,focus);renderer.render(scene,camera);viewer.align();
   }
 
@@ -440,8 +482,8 @@ function buildRoom() {
     let obj: T.Object3D | null | undefined = ray.intersectObjects(targets, true)[0]?.object;
     while (obj && !obj.userData.action) obj = obj.parent;
     return obj?.userData as RoomTarget | undefined;}
-  canvas.onpointerdown=e=>{if(viewer.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,centerX:mobileCenterX,moved:false};canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(viewer.active||cats.active)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
+  canvas.onpointerdown=e=>{if(viewer.active||portraitOpen)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,centerX:mobileCenterX,moved:false};canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(viewer.active||cats.active||portraitOpen)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.moved ||= Math.hypot(dx,dy)>5;
     if(cats.active)return;
     if(mobileFraming()){
@@ -467,13 +509,17 @@ function buildRoom() {
     snow:showSnowboarding,
     skate:showLongboarding,
     desk:toggleDesk,
+    portrait:openPortrait,
     reset:()=>{mobileCenterX=mobileStartX;angle=.69;pitch=.50;render();},
   };
   for(const [name,action] of Object.entries(actions)){
     requireElement('#map-'+name).addEventListener('click',()=>{
       map.open=false;
       canvas.focus({preventScroll:true});
-      if(!viewer.active&&!cats.active)action();
+      if(!viewer.active&&!cats.active){
+        if(name!=='portrait')closePortrait();
+        action();
+      }
     });
   }
   document.addEventListener('pointerdown',event=>{
@@ -487,7 +533,7 @@ function buildRoom() {
     }
   });
   canvas.addEventListener('keydown',e=>{
-    if(viewer.active||cats.active||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(viewer.active||cats.active||portraitOpen||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
     const key=e.key.toLowerCase();
     if(key==='d')toggleDesk();
     if(key==='c')actions.macbook();

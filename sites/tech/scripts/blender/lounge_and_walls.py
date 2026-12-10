@@ -33,8 +33,27 @@ from lib import (
 # Lounge & Media Zone
 # ---------------------------------------------------------------------------
 
+def build_nas(media: bpy.types.Object) -> None:
+    """Four-bay homelab NAS between the cabinet and the back wall."""
+    nas = make_anchor('nas_unit', media, (1.90, .361, -.83))
+    mat_nas_body = pbr_mat('mat_nas_shell', '#1c1e23', roughness=0.44, metallic=0.35)
+    mat_nas_bay = pbr_mat('mat_nas_sled', '#383d42', roughness=0.52, metallic=0.45)
+    mat_led_green = pbr_mat('mat_led_green', '#7df595', roughness=0.2, emission='#62ff84', emission_strength=3.2)
+    mat_led_blue = pbr_mat('mat_led_cyan', '#6ec8ff', roughness=0.2, emission='#5cc2ff', emission_strength=2.8)
+    add_beveled_box(nas, 'nas_chassis', (0.0, 0.0, 0.0), (0.63, 0.64, 0.65), mat_nas_body, bevel=0.022, segments=3)
+    add_beveled_box(nas, 'nas_recess', (-0.02, -0.01, 0.318), (0.56, 0.54, 0.022), pbr_mat('mat_nas_dark', '#121417', roughness=0.6), bevel=0.006)
+    for i in range(4):
+        bx = -0.215 + i * 0.132
+        add_beveled_box(nas, f'nas_sled_{i}', (bx, -0.01, 0.326), (0.114, 0.50, 0.028), mat_nas_bay, bevel=0.006)
+        add_beveled_box(nas, f'nas_latch_{i}', (bx, -0.14, 0.340), (0.086, 0.14, 0.014), mat_nas_body, bevel=0.004)
+        add_beveled_box(nas, f'nas_led_{i}', (bx, 0.185, 0.341), (0.038, 0.014, 0.008), mat_led_green, bevel=0.002)
+    # Right bezel strip with power button & USB copy port
+    add_cyl(nas, 'nas_pwr_btn', (0.265, 0.16, 0.328), 0.016, 0.012, mat_led_blue, rot=(math.pi / 2, 0.0, 0.0))
+    add_beveled_box(nas, 'nas_usb_port', (0.265, -0.18, 0.328), (0.020, 0.048, 0.012), pbr_mat('mat_nas_usb', '#1e2025', roughness=.48, metallic=.55), bevel=.002)
+
+
 def build_media_console() -> bpy.types.Object:
-    """Mid-century walnut media credenza with books & vinyl sleeves at (1.23, 0, -2.64)."""
+    """Mid-century walnut media credenza with books & vinyl sleeves at (1.23, 0, -2.20)."""
     media = make_anchor('media_console')
     mat_walnut = wood_mat('mat_media_walnut', '#68432b', '#9c6c4a', roughness=0.38, coat=0.26, seed=15, uv_scale=(0.45, 0.45))
     mat_ink = pbr_mat('mat_media_legs', '#1d1f24', roughness=0.48, metallic=0.55)
@@ -73,6 +92,7 @@ def build_media_console() -> bpy.types.Object:
     for gi in range(3):
         add_beveled_box(media, f'ps5_game_{gi}', (0.86 + gi * 0.048, 0.57, 0.16), (0.036, 0.31, 0.42), mat_ps_case, bevel=0.004)
 
+    build_nas(media)
     return media
 
 

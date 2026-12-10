@@ -1,4 +1,4 @@
-"""Motorized standing desk, laptops, iPod, Homelab NAS, Phone, Raspberry Pi 5, warm architect lamp, mug, and stool."""
+"""Motorized standing desk, laptops, iPod, Phone, Raspberry Pi 5, warm architect lamp, mug, and Logitech peripherals."""
 
 from __future__ import annotations
 
@@ -18,6 +18,10 @@ from lib import (
 )
 
 
+LEG_SPACING = 2.05
+LAPTOP_BASE_HEIGHT = .49
+
+
 def build_desk_base() -> bpy.types.Object:
     """Static lower legs & T-feet of the standing desk (placed at (-3.62, 0, 0.55, rotY = pi/2))."""
     base = make_anchor('desk_base')
@@ -25,7 +29,7 @@ def build_desk_base() -> bpy.types.Object:
     mat_steel = pbr_mat('mat_desk_col_outer', '#484e53', roughness=0.36, metallic=0.78)
     mat_rubber = pbr_mat('mat_rubber_pad', '#151619', roughness=0.88)
 
-    for sign, lx in [(-1, -1.76), (1, 1.76)]:
+    for sign, lx in [(-1, -LEG_SPACING), (1, LEG_SPACING)]:
         # Beveled heavy T-foot with rubber glides
         add_beveled_box(base, f'desk_foot_{sign}', (lx, 0.11, 0.0), (0.27, 0.12, 1.36), mat_ink, bevel=0.020, segments=3)
         add_beveled_box(base, f'desk_gusset_{sign}', (lx, 0.19, 0.0), (0.23, 0.05, 0.34), mat_ink, bevel=0.010)
@@ -39,7 +43,7 @@ def build_desk_base() -> bpy.types.Object:
     add_tube(
         base,
         'desk_power_cable',
-        [(-1.76, 1.32, -0.15), (-1.82, 0.85, -0.36), (-1.88, 0.35, -0.58), (-1.95, 0.08, -0.76)],
+        [(-LEG_SPACING, 1.32, -.15), (-2.11, .85, -.36), (-2.17, .35, -.58), (-2.24, .08, -.76)],
         radius=0.018,
         mat=mat_rubber,
     )
@@ -59,19 +63,19 @@ def build_desk_top() -> bpy.types.Object:
     mat_cable = pbr_mat('mat_braided_cable', '#26282e', roughness=0.78)
 
     # Inner telescoping leg columns + under-desk steel frame + cable management tray
-    for sign, lx in [(-1, -1.76), (1, 1.76)]:
+    for sign, lx in [(-1, -LEG_SPACING), (1, LEG_SPACING)]:
         add_beveled_box(top, f'desk_inner_col_{sign}', (lx, -0.38, 0.0), (0.155, 0.73, 0.195), mat_ink, bevel=0.014)
         add_beveled_box(top, f'desk_bracket_{sign}', (lx, -0.095, 0.0), (0.24, 0.055, 1.18), mat_ink, bevel=0.008)
-    add_beveled_box(top, 'desk_crossbeam', (0.0, -0.11, -0.06), (3.65, 0.075, 0.16), mat_ink, bevel=0.010)
-    add_beveled_box(top, 'desk_cable_tray', (0.0, -0.145, -0.56), (3.10, 0.085, 0.24), mat_ink, bevel=0.010)
+    add_beveled_box(top, 'desk_crossbeam', (0.0, -0.11, -0.06), (4.23, 0.075, 0.16), mat_ink, bevel=0.010)
+    add_beveled_box(top, 'desk_cable_tray', (0.0, -0.145, -0.56), (3.66, 0.085, 0.24), mat_ink, bevel=0.010)
 
     # Solid walnut butcher-block desktop with smooth bullnose bevel
-    add_beveled_box(top, 'walnut_tabletop', (0.0, 0.0, 0.0), (4.60, 0.15, 1.62), mat_walnut, bevel=0.024, segments=4)
+    add_beveled_box(top, 'walnut_tabletop', (0.0, 0.0, .14), (5.36, 0.15, 1.90), mat_walnut, bevel=0.024, segments=4)
 
     # Wool-felt dark desk mat + tanned leather tag
-    add_beveled_box(top, 'wool_desk_mat', (-0.06, 0.079, 0.17), (2.86, 0.010, 0.98), mat_felt, bevel=0.004, segments=2)
+    add_beveled_box(top, 'wool_desk_mat', (0.0, 0.079, .23), (3.28, 0.010, 1.62), mat_felt, bevel=0.004, segments=2)
     mat_leather = pbr_mat('mat_tan_leather', '#9e623c', roughness=0.62)
-    add_beveled_box(top, 'desk_mat_tag', (1.26, 0.083, 0.61), (0.12, 0.006, 0.055), mat_leather, bevel=0.002)
+    add_beveled_box(top, 'desk_mat_tag', (1.53, 0.085, .97), (0.12, 0.006, 0.055), mat_leather, bevel=0.002)
 
     # Articulated Warm Architect Desk Lamp clamped at back-right (2.02, 0.075, -0.58)
     lamp = make_anchor('architect_lamp', top, (2.02, 0.075, -0.58), (0.0, 0.48, 0.0))
@@ -109,33 +113,18 @@ def build_desk_top() -> bpy.types.Object:
     add_beveled_box(top, 'nb_bottom_pages', (1.425, 0.096, -0.478), (0.40, 0.034, 0.54), mat_pages, bevel=0.003, rot=(0.0, 0.08, 0.0))
     add_beveled_box(top, 'nb_top', (1.41, 0.134, -0.47), (0.38, 0.036, 0.52), mat_nb_cover, bevel=0.006, rot=(0.0, -0.06, 0.0))
 
-    # 4-Bay Homelab NAS at (-1.85, 0.395, -0.07)
-    nas = make_anchor('nas_unit', top, (-1.85, 0.395, -0.07))
-    mat_nas_body = pbr_mat('mat_nas_shell', '#1c1e23', roughness=0.44, metallic=0.35)
-    mat_nas_bay = pbr_mat('mat_nas_sled', '#383d42', roughness=0.52, metallic=0.45)
-    mat_led_green = pbr_mat('mat_led_green', '#7df595', roughness=0.2, emission='#62ff84', emission_strength=3.2)
-    mat_led_blue = pbr_mat('mat_led_cyan', '#6ec8ff', roughness=0.2, emission='#5cc2ff', emission_strength=2.8)
-    add_beveled_box(nas, 'nas_chassis', (0.0, 0.0, 0.0), (0.63, 0.64, 0.65), mat_nas_body, bevel=0.022, segments=3)
-    add_beveled_box(nas, 'nas_recess', (-0.02, -0.01, 0.318), (0.56, 0.54, 0.022), pbr_mat('mat_nas_dark', '#121417', roughness=0.6), bevel=0.006)
-    for i in range(4):
-        bx = -0.215 + i * 0.132
-        add_beveled_box(nas, f'nas_sled_{i}', (bx, -0.01, 0.326), (0.114, 0.50, 0.028), mat_nas_bay, bevel=0.006)
-        add_beveled_box(nas, f'nas_latch_{i}', (bx, -0.14, 0.340), (0.086, 0.14, 0.014), mat_nas_body, bevel=0.004)
-        add_beveled_box(nas, f'nas_led_{i}', (bx, 0.185, 0.341), (0.038, 0.014, 0.008), mat_led_green, bevel=0.002)
-    # Right bezel strip with power button & USB copy port
-    add_cyl(nas, 'nas_pwr_btn', (0.265, 0.16, 0.328), 0.016, 0.012, mat_led_blue, rot=(math.pi / 2, 0.0, 0.0))
-    add_beveled_box(nas, 'nas_usb_port', (0.265, -0.18, 0.328), (0.020, 0.048, 0.012), mat_ink, bevel=0.002)
-
     # Raspberry Pi 5 Homelab Board at (1.70, 0.115, 0.34)
     pi = make_anchor('raspberry_pi', top, (1.70, 0.115, 0.34), (0.0, -0.08, 0.0))
+    mat_pi_case = pbr_mat('mat_pi_case', '#1c1e23', roughness=.44, metallic=.35)
     mat_pcb = pbr_mat('mat_pi_pcb', '#236b43', roughness=0.38, coat=0.35)
     mat_alu = pbr_mat('mat_pi_alu', '#c9cdd0', roughness=0.28, metallic=0.88)
     mat_usb_blue = pbr_mat('mat_usb3_blue', '#2572c4', roughness=0.4)
     mat_gold = pbr_mat('mat_gpio_gold', '#d8b254', roughness=0.25, metallic=0.92)
+    mat_led_green = pbr_mat('mat_pi_activity_led', '#7df595', roughness=.20, emission='#62ff84', emission_strength=3.2)
     mat_led_red = pbr_mat('mat_pi_pwr_led', '#ff5247', roughness=0.2, emission='#ff463b', emission_strength=3.5)
 
     # Smoked base plate + standoffs + emerald PCB
-    add_beveled_box(pi, 'pi_case_base', (0.0, -0.025, 0.0), (0.48, 0.018, 0.33), mat_nas_body, bevel=0.008)
+    add_beveled_box(pi, 'pi_case_base', (0.0, -0.025, 0.0), (0.48, 0.018, 0.33), mat_pi_case, bevel=0.008)
     add_beveled_box(pi, 'pi_pcb', (0.0, 0.0, 0.0), (0.45, 0.022, 0.30), mat_pcb, bevel=0.006)
     # Finned aluminum active cooler heatsink over SoC
     add_beveled_box(pi, 'pi_soc_base', (-0.04, 0.024, 0.01), (0.14, 0.026, 0.14), mat_alu, bevel=0.004)
@@ -156,13 +145,71 @@ def build_desk_top() -> bpy.types.Object:
     add_beveled_box(pi, 'pi_led_pwr', (-0.21, 0.018, 0.10), (0.014, 0.012, 0.014), mat_led_red, bevel=0.002)
     add_beveled_box(pi, 'pi_led_act', (-0.21, 0.018, 0.075), (0.014, 0.012, 0.014), mat_led_green, bevel=0.002)
     add_tube(top, 'pi_eth_cable', [(1.94, 0.16, 0.36), (2.08, 0.10, 0.18), (2.02, 0.092, -0.28), (1.76, 0.085, -0.78)], 0.013, mat_cable)
-    add_tube(top, 'nas_back_cable', [(-1.85, 0.22, -0.40), (-1.80, 0.12, -0.64), (-1.55, -0.04, -0.72)], 0.016, mat_cable)
 
+    build_logitech_peripherals(top)
     return top
 
 
+def build_logitech_peripherals(top: bpy.types.Object) -> None:
+    shell = pbr_mat('mat_mx_graphite', '#3d424a', roughness=.49, metallic=.35)
+    dark_keys = pbr_mat('mat_mx_alphanumeric', '#25282e', roughness=.72)
+    light_keys = pbr_mat('mat_mx_modifiers', '#686d76', roughness=.69)
+    backlight = pbr_mat('mat_mx_key_backlight', '#575663', roughness=.7,
+                        emission='#b4a9d1', emission_strength=.12)
+    keyboard = make_anchor('mx_mechanical_mini', top, (.54, .086, .82))
+    add_beveled_box(keyboard, 'mx_aluminum_top_plate', (0, .019, 0),
+                    (1.00, .035, .421), shell, bevel=.013)
+    add_beveled_box(keyboard, 'mx_backlit_keybed', (0, .037, 0),
+                    (.974, .009, .395), backlight, bevel=.004)
+
+    # Six rows, with a compact navigation column and arrow cluster.
+    rows = (
+        (1,) * 15,
+        (1,) * 13 + (2,),
+        (1.5,) + (1,) * 12 + (1.5,),
+        (1.75,) + (1,) * 11 + (2.25,),
+        (2.25,) + (1,) * 10 + (1.75, 1),
+        (1.25, 1.25, 1.25, 5.75, 1.15, 1.15, 1, 1, 1),
+    )
+    pitch = .064
+    for row, widths in enumerate(rows):
+        x = -.48
+        for column, width in enumerate(widths):
+            edge_key = column == 0 or column == len(widths)-1
+            color = light_keys if edge_key or row in (0, 5) else dark_keys
+            z = -.16 + row*.064
+            key_depth = .051 if row == 0 else .058
+            add_beveled_box(keyboard, f'mx_key_{row}_{column}',
+                            (x+width*pitch/2, .052, z),
+                            (width*pitch-.006, .025, key_depth), color, bevel=.004, segments=2)
+            x += width*pitch
+
+    mouse = make_anchor('m720_triathlon', top, (1.19, .085, .83), (0, -.10, 0))
+    rubber = pbr_mat('mat_m720_rubber', '#1d1e22', roughness=.83)
+    buttons = pbr_mat('mat_m720_button', '#303138', roughness=.60)
+    bottom = pbr_mat('mat_m720_base', '#8e9091', roughness=.64)
+    wheel = pbr_mat('mat_m720_wheel', '#676b70', roughness=.45, metallic=.62)
+    indicator = pbr_mat('mat_m720_status', '#97dda9', roughness=.3,
+                        emission='#7ed6a0', emission_strength=.6)
+    add_ellipsoid(mouse, 'm720_bottom_plate', (0, .022, 0), (.103, .023, .176), bottom)
+    add_ellipsoid(mouse, 'm720_palm_shell', (.013, .062, .034), (.096, .073, .141),
+                  rubber, rot=(.11, 0, -.11))
+    add_ellipsoid(mouse, 'm720_thumb_rest', (-.071, .036, .026), (.048, .027, .112), rubber)
+    for side in (-1, 1):
+        add_ellipsoid(mouse, 'm720_click_panel', (side*.046, .059, -.067),
+                      (.048, .040, .104), buttons, rot=(-.16, 0, -side*.13))
+    add_cyl(mouse, 'm720_scrolling_wheel', (0, .089, -.081), .030, .028, wheel,
+            verts=20, rot=(0, 0, math.pi/2))
+    add_ellipsoid(mouse, 'm720_scroll_mode', (0, .111, -.028), (.014, .009, .016), buttons)
+    for z in (-.039, .001, .042):
+        add_ellipsoid(mouse, 'm720_thumb_button', (-.101, .066, z),
+                      (.013, .010, .015), buttons, subdivisions=2)
+    add_ellipsoid(mouse, 'm720_status_led', (-.057, .113, .046),
+                  (.006, .006, .011), indicator, subdivisions=2)
+
+
 def build_lift_control() -> bpy.types.Object:
-    """Under-desk motorized height paddle (placed at (1.49, -0.09, 0.84) on top)."""
+    """Under-desk motorized height paddle (placed at (1.77, -0.09, 1.12) on top)."""
     ctrl = make_anchor('lift_control')
     mat_body = pbr_mat('mat_ctrl_housing', '#1c1e24', roughness=0.42, metallic=0.25)
     mat_btn = pbr_mat('mat_ctrl_btn', '#353945', roughness=0.35, metallic=0.35)
@@ -191,6 +238,25 @@ def _build_laptop(name: str, mac: bool) -> bpy.types.Object:
 
     mat_hinge = pbr_mat(f'mat_{name}_hinge', '#15171b', roughness=0.42, metallic=0.5)
     mat_port = pbr_mat(f'mat_{name}_port', '#0b0c0e', roughness=0.5)
+
+    # Open aluminum riser with an unobstructed space under the laptop.
+    mat_riser = pbr_mat('mat_laptop_riser', '#666d77', roughness=.38, metallic=.65)
+    mat_grip = pbr_mat('mat_laptop_riser_grip', '#191b20', roughness=.84)
+    riser_floor = .075 - LAPTOP_BASE_HEIGHT
+    for side in (-1, 1):
+        x = side*.37
+        add_beveled_box(root, 'riser_foot', (x, riser_floor+.021, .049),
+                        (.104, .042, .589), mat_riser, bevel=.012)
+        add_tube(root, 'riser_upright', [(x, riser_floor+.03, -.225),
+                 (x, riser_floor+.158, -.219), (x, -.092, -.143), (x, -.057, -.113)],
+                 .041, mat_riser, bevel_res=2, curve_res=6)
+        add_beveled_box(root, 'riser_top_rail', (x, -.062, .01),
+                        (.098, .049, .598), mat_riser, bevel=.012)
+        for z in (-.22, .23):
+            add_beveled_box(root, 'riser_rubber_pad', (x, -.031, z),
+                            (.073, .017, .110), mat_grip, bevel=.005)
+    add_beveled_box(root, 'riser_crossbar', (0, riser_floor+.022, -.211),
+                    (.79, .043, .092), mat_riser, bevel=.010)
 
     # CNC unibody lower base (1.13 x 0.046 x 0.77) + 4 rubber feet
     add_beveled_box(root, f'{name}_base', (0.0, 0.0, 0.0), (1.13, 0.046, 0.77), mat_chassis, bevel=0.014, segments=3)
@@ -289,34 +355,3 @@ def build_phone() -> bpy.types.Object:
     add_beveled_box(phone, 'phone_btn_pwr', (-0.08, 0.0, -0.137), (0.055, 0.010, 0.008), mat_ti, bevel=0.002)
     add_beveled_box(phone, 'phone_btn_vol', (0.05, 0.0, 0.137), (0.075, 0.010, 0.008), mat_ti, bevel=0.002)
     return phone
-
-
-def build_stool() -> bpy.types.Object:
-    """Plush tufted round leather drum throne with double-braced chrome tripod legs."""
-    stool = make_anchor('stool')
-    mat_leather = pbr_mat('mat_stool_leather', '#1d1f24', roughness=0.52, coat=0.15)
-    mat_piping = pbr_mat('mat_stool_piping', '#343840', roughness=0.45)
-    mat_chrome = pbr_mat('mat_stool_chrome', '#cfd4d8', roughness=0.14, metallic=0.94)
-    mat_cast = pbr_mat('mat_stool_collar', '#1b1d21', roughness=0.55, metallic=0.35)
-    mat_rubber = pbr_mat('mat_stool_foot', '#141518', roughness=0.88)
-
-    # Pillowed round leather cushion + stitched perimeter piping ring
-    add_cyl(stool, 'stool_cushion', (0.0, 0.80, 0.0), 0.455, 0.165, mat_leather, r_top=0.445, verts=36, bevel=0.042)
-    add_cyl(stool, 'stool_piping_top', (0.0, 0.872, 0.0), 0.452, 0.016, mat_piping, verts=36, bevel=0.006)
-    add_cyl(stool, 'stool_under_plate', (0.0, 0.705, 0.0), 0.18, 0.035, mat_cast, bevel=0.006)
-
-    # Chrome spindle + height memory lock collar + wingnut
-    add_cyl(stool, 'stool_spindle_up', (0.0, 0.54, 0.0), 0.038, 0.34, mat_chrome)
-    add_cyl(stool, 'stool_spindle_low', (0.0, 0.27, 0.0), 0.048, 0.32, mat_chrome)
-    add_cyl(stool, 'stool_collar', (0.0, 0.41, 0.0), 0.068, 0.075, mat_cast, bevel=0.008)
-    add_beveled_box(stool, 'stool_wingnut', (0.085, 0.41, 0.0), (0.045, 0.055, 0.016), mat_chrome, bevel=0.004)
-
-    # 3 double-braced tripod legs + angled struts + ribbed rubber feet
-    for i in range(3):
-        ang = i * (math.pi * 2.0 / 3.0)
-        leg = make_anchor(f'stool_leg_{i}', stool, (0.0, 0.0, 0.0), (0.0, ang, 0.0))
-        add_tube(leg, f'stool_leg_main_{i}', [(0.0, 0.36, 0.04), (0.0, 0.07, 0.44)], 0.022, mat_chrome)
-        add_tube(leg, f'stool_leg_strut_{i}', [(0.0, 0.16, 0.04), (0.0, 0.13, 0.34)], 0.014, mat_chrome)
-        add_beveled_box(leg, f'stool_foot_{i}', (0.0, 0.045, 0.45), (0.068, 0.085, 0.095), mat_rubber, bevel=0.014)
-
-    return stool

@@ -24,7 +24,8 @@ test('inline code in the Razer reader uses the terminal palette', async ({page})
   await page.addInitScript(() => localStorage.setItem('theme', 'light'));
   await page.goto('/ru/');
   const room = page.frameLocator('iframe[title="Andrew’s interactive room"]');
-  await expect.poll(() => room.locator('canvas').evaluate(canvas => typeof canvas.onpointermove)).toBe('function');
+  const canvas = room.locator('canvas');
+  await expect.poll(() => canvas.evaluate(element => typeof element.onpointermove), {timeout: 20_000}).toBe('function');
   await room.getByText('Room map', {exact: true}).click();
   await room.locator('#map-razer').click();
 

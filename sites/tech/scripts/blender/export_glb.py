@@ -22,9 +22,9 @@ from desk_zone import (
     build_macbook,
     build_phone,
     build_razer,
-    build_stool,
 )
 from cats_zone import build_all_cats
+from desk_portrait import build_aeron, build_desk_portrait
 from lounge_and_walls import (
     build_coffee_table,
     build_dualsense,
@@ -126,7 +126,8 @@ def main() -> None:
         build_razer(),
         build_ipod(),
         build_phone(),
-        build_stool(),
+        build_aeron(),
+        build_desk_portrait(),
         build_media_console(),
         build_tv(),
         build_ps5(),
