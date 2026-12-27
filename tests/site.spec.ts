@@ -106,6 +106,41 @@ test('the room counts actions and only the first actual clip play', async ({page
   await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate', 'clip_play:ru:snow', 'reading_view_open:ru']);
 });
 
+test('TV opens the Twitch trailer and releases it on channel change or exit', async ({page}) => {
+  const requests: string[] = [];
+  await page.route('**/clips/karma-k8s-teaser-*.mp4', route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('/ru/');
+  const room = page.frameLocator('iframe[title="Andrew’s interactive room"]');
+  const screen = room.locator('#device-screen');
+  const video = screen.locator('video');
+  const channel = screen.getByRole('link', {name: 'На Twitch ↗'});
+  await expect.poll(() => room.locator('canvas').evaluate(canvas => typeof canvas.onpointermove), {timeout: 20_000}).toBe('function');
+  await expect(video).not.toHaveAttribute('src');
+  expect(requests).toHaveLength(0);
+
+  await room.locator('#room-map summary').click();
+  await room.locator('#map-tv').click();
+  await expect(channel).toHaveAttribute('href', 'https://www.twitch.tv/karma_k8s');
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute('playsinline');
+  await expect(video).toHaveAttribute('controls');
+  await expect(screen.getByRole('status')).toContainText('Трейлер недоступен');
+  await expect(channel).toBeVisible();
+  expect(requests.length).toBeGreaterThan(0);
+
+  await room.locator('#next').click();
+  await expect(video).not.toHaveAttribute('src');
+  await expect(screen.getByRole('link', {name: /YouTube Gaming/})).toHaveAttribute('href', /@karma-gg-gaming\/videos$/);
+  await page.keyboard.press('ArrowLeft');
+  await expect(video).toHaveAttribute('src', /karma-k8s-teaser-.*\.mp4$/);
+  await page.keyboard.press('Escape');
+  await expect(screen).toBeHidden();
+  await expect(video).not.toHaveAttribute('src');
+});
+
 test('every retired article has an archived source post', async () => {
   const {readFileSync, readdirSync} = await import('node:fs');
   const {join} = await import('node:path');

@@ -16,11 +16,8 @@ interface DeviceOptions {
   phone: Object3D;
 }
 
-const channels=[
-  ['YouTube Gaming','https://www.youtube.com/@karma-gg-gaming/videos'],
-  ['Twitch','https://www.twitch.tv/karma_k8s'],
-];
 const clipBase=mediaBase+'clips/';
+const trailerUrl=clipBase+'karma-k8s-teaser-b17dc8d2.mp4';
 const clips={
   snow:{
     id:'mcYNyHXevnM',start:140,
@@ -37,7 +34,11 @@ const phoneClips: ClipKind[] = ['snow', 'skate'];
 
 export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: DeviceOptions){
   const el=(id: string)=>requireElement('#' + id);
-  const screen=el('device-screen'),controls=el('device-controls'),broadcast=requireElement<HTMLAnchorElement>('#broadcast'),phone=el('phone');
+  const screen=el('device-screen'),controls=el('device-controls'),phone=el('phone');
+  const twitch=el('twitch'),broadcast=el('broadcast');
+  const trailer=requireElement<HTMLVideoElement>('video',twitch);
+  const trailerError=requireElement('.clip-error',twitch);
+  const music=requireElement<HTMLAudioElement>('#music-audio');
   const player=el('player');
   const link=requireElement<HTMLAnchorElement>('#device-link');
   const russian=location.pathname.startsWith('/ru/');
@@ -46,8 +47,17 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
   const clipButtons = new Map<ClipKind, HTMLButtonElement>();
   let mode: DeviceKind | null = null;
   let selectedClip = phoneClips[0];
-  let index=0,progress=0,frame=0,ready=false;
+  let onTwitch=true,progress=0,frame=0,ready=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  if(russian){
+    el('trailer-title').textContent='Трейлер канала';
+    el('twitch-videos').textContent='Видео';
+    el('twitch-clips').textContent='Клипы';
+    el('twitch-link').textContent='На Twitch ↗';
+    requireElement('span',broadcast).textContent='Открыть канал ↗';
+  }
+  trailerError.textContent=russian?'Трейлер недоступен. Канал можно открыть на Twitch.':'Trailer unavailable. You can open the channel on Twitch.';
+  trailer.addEventListener('error',()=>{trailerError.hidden=false;});
   el('phone-library-title').textContent=russian?'Ролики':'Clips';
   requireElement('span',el('open-clips')).textContent=el('phone-library-title').textContent;
   for (const kind of phoneClips) {
@@ -73,16 +83,13 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
     const current = mode;
     if (!current) return;
     const isTV = current === 'tv';
-    broadcast.hidden=!isTV;
+    twitch.hidden=!isTV || !onTwitch;
+    broadcast.hidden=!isTV || onTwitch;
     el('prev').hidden=el('next').hidden=!isTV;
     link.hidden=isTV || phone.classList.contains('home');
     let description;
     if(isTV){
-      const [name,url]=channels[index];
-      broadcast.href=url;broadcast.dataset.channel=String(index);
-      requireElement('small', broadcast).textContent='HDMI 1  /  CH 0'+(index+1);
-      requireElement('strong', broadcast).textContent=name;
-      description=name;
+      description=onTwitch?'Twitch · karma_k8s':'YouTube Gaming';
     }else{
       const clip=clips[selectedClip];
       description=phone.classList.contains('home')?'iFruit':clip.title;
@@ -93,9 +100,14 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
     }
     el('device-state').textContent=description;
   }
+  function stopVideo(video: HTMLVideoElement){
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
   function clearPlayer(){
     const video=player.querySelector('video');
-    if(video){video.pause();video.removeAttribute('src');video.load();}
+    if(video)stopVideo(video);
     player.replaceChildren();
   }
   function showClip(kind: ClipKind){
@@ -117,10 +129,26 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
     video.src=clipBase+clip.file+'.mp4';
     player.append(video,error);
   }
-  function change(step: number){
+  async function playTrailer(){
+    trailerError.hidden=true;
+    trailer.muted=!music.paused;
+    trailer.src=trailerUrl;
+    try {
+      await trailer.play();
+    } catch (error) {
+      // Some browsers lose user activation during the camera transition.
+      if(error instanceof DOMException && error.name==='NotAllowedError' && !twitch.hidden && !screen.hidden){
+        trailer.muted=true;
+        await trailer.play().catch(()=>{}); // Native controls still allow manual play.
+      }
+    }
+  }
+  function change(){
     if(!ready||mode!=='tv')return;
-    const count=channels.length;
-    index=(index+step+count)%count;update();
+    onTwitch=!onTwitch;
+    update();
+    if(onTwitch)void playTrailer();
+    else stopVideo(trailer);
   }
   function animate(end: number,done: () => void){
     cancelAnimationFrame(frame);
@@ -134,7 +162,7 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
   }
   function open(kind: DeviceKind, clip?: ClipKind){
     if(mode)return;
-    mode=kind;index=0;ready=false;selectedClip=clip ?? phoneClips[0];
+    mode=kind;onTwitch=true;ready=false;selectedClip=clip ?? phoneClips[0];
     phone.classList.toggle('home',kind==='phone' && !clip);
     document.body.classList.add('inspecting');controls.hidden=false;update();
     el('exit-device').focus();
@@ -143,7 +171,11 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
       if(kind === 'phone'){
         if(clip)showClip(selectedClip);
         phone.hidden=false;
-      }else{screen.hidden=false;align();}
+      }else{
+        screen.hidden=false;
+        align();
+        void playTrailer();
+      }
     });
   }
   el('open-clips').onclick=()=>{
@@ -160,23 +192,29 @@ export function devices({camera,render,canvas,tvScreen,phone: phoneModel}: Devic
   };
   function close(){
     if(!mode)return;
+    if(mode==='tv' && onTwitch)stopVideo(trailer);
     ready=false;screen.hidden=phone.hidden=true;browser.close();clearPlayer();
     animate(0,()=>{mode=null;controls.hidden=true;document.body.classList.remove('inspecting');canvas.focus({preventScroll:true});render();});
   }
-  el('prev').onclick=()=>change(-1);el('next').onclick=()=>change(1);el('exit-device').onclick=close;
+  el('prev').onclick=el('next').onclick=change;el('exit-device').onclick=close;
   window.addEventListener('keydown',e=>{
     if(!mode)return;
     if(e.key==='Escape'){e.preventDefault();if(!browser.back())close();}
-    if(mode==='tv'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();change(e.key==='ArrowRight'?1:-1);}
+    if(mode==='tv' && e.target!==trailer && (e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();change();}
   });
   function pose(aspect: number,roomView: number,roomCenter: number){
     if(!mode)return;
     const obj=objects[mode];
     const focus=obj.getWorldPosition(new T.Vector3());
     const target=new T.Vector3(roomCenter,1.85,0).lerp(focus,progress);
-    const extent=mode==='tv'?Math.max(1.95,3.05/aspect):Math.max(.92,1.15/aspect);
+    // Keep the entire TV above the remote, including on short landscape screens.
+    const available=controls.offsetTop/Math.max(1,canvas.clientHeight);
+    const extent=mode==='tv'
+      ? Math.max(1.95,(aspect<1?2.8:3.05)/aspect,1.6/Math.max(.1,available))
+      : Math.max(.92,1.15/aspect);
     const height=T.MathUtils.lerp(roomView,extent,progress);
-    Object.assign(camera,{top:height/2,bottom:-height/2,left:-height*aspect/2,right:height*aspect/2});
+    const shift=mode==='tv'?Math.max(0,.78-(available-.5)*extent)*progress:0;
+    Object.assign(camera,{top:height/2-shift,bottom:-height/2-shift,left:-height*aspect/2,right:height*aspect/2});
     // End just in front of the device so intervening furniture stays behind the lens.
     const offset=mode==='phone'?new T.Vector3(.08,1.17,.54):new T.Vector3(0,0,4);
     camera.position.lerp(focus.clone().add(offset),progress);
