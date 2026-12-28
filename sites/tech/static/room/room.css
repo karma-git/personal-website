@@ -426,12 +426,39 @@ body > header { position: relative; z-index: 4; flex-wrap: wrap; }
 #browser-content iframe{width:100%;height:300px;border:0;border-radius:10px;background:white}
 #browser-external{display:inline-block;margin-top:12px}
 
-.viewing-portrait .intro { display: none; }
-.viewing-portrait canvas { cursor: default; }
-#leave-portrait:not([hidden]) {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  background: #30272b;
+.styles {position:absolute;bottom:max(14px,3%);left:50%;transform:translateX(-50%);z-index:6}
+.style-shield {position:fixed;inset:0;z-index:5}
+.styles button {display:flex;align-items:center;gap:10px;border:0;border-radius:12px;min-height:44px;padding:0 14px;color:#fff4e2;font:600 14px system-ui}
+.styles>button,#style-menu {background:#15141cf7;border:1px solid #ffffff36;box-shadow:0 5px 24px #0005}
+.styles>button {border-radius:24px;padding:0 17px}
+.styles button::before {content:"";width:9px;height:9px;background:var(--tone);border-radius:50%;box-shadow:0 0 9px color-mix(in srgb,var(--tone) 45%,transparent)}
+.styles>button::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:translateY(2px) rotate(-45deg);margin-left:4px}
+.styles>button[aria-expanded=true]::after {transform:translateY(-2px) rotate(135deg)}
+#style-menu {position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);border-radius:18px;width:min(192px,94vw);padding:6px;max-height:calc(100dvh - 138px);overflow:auto}
+#style-menu button {width:100%}
+#style-menu [aria-checked=true]{background:#ffffff14;color:var(--tone)}
+#style-menu [aria-checked=true]::after {content:"✓";margin-left:auto}
+.styles button:hover {background-color:#35323e}
+.styles button:focus-visible {outline:2px solid var(--tone);outline-offset:-3px}
+main .intro span {color:var(--accent)}
+.inspecting .styles,.visiting-cat .styles,.portrait .styles {display:none}
+main:has(#music-mini:not([hidden])) :is(.styles, .portrait-controls) {bottom:72px}
+main #status {bottom:calc(max(14px,3%) + 52px);pointer-events:none}
+main:has(#music-mini:not([hidden])) #status {bottom:124px}
+@media(min-width:761px){
+ .intro {top:4%;left:3%}
+ .intro h1 {font-size:clamp(28px,4.2vw,72px)}
 }
-#leave-portrait:hover, #leave-portrait:focus-visible { background: #703b38; }
+@media(max-height:650px){
+ .intro {top:2%;left:2%}
+ .intro h1 {font-size:26px}
+}
+.portrait-controls {
+ position:absolute;right:3%;top:4%;border:1px solid #ffffff3b;
+ background:#0f1019ec;color:#ffefdc;border-radius:26px;padding:13px 18px
+}
+.portrait-controls:not([hidden]) {display:flex;gap:3px;padding:4px;top:auto;bottom:2%;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+.portrait-controls button {border:none;border-radius:22px;min-height:44px}
+.portrait-controls button[aria-pressed=true] {color:#111;background:#ffeacf}
+.portrait .intro,.portrait #status {display:none}
+.portrait main>canvas {cursor:default}
