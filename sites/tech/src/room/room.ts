@@ -1,3 +1,6 @@
+import {andrew} from './andrew.js';
+import {portrait} from './portrait.js';
+import {picker,decorate} from "./styles.js";
 import {trackRoomEvent} from './analytics.js';
 import {requireElement} from './dom.js';
 import {catPerches,catViewer} from './cats.js';
@@ -296,12 +299,19 @@ function buildRoom() {
 
   const sofa=group(scene,media.position.x+tv.position.x,0,2.38);
   const table=group(scene,sofa.position.x,0,.50);
-  const seatedDepth=1.70;
-  const seated=group(desk,.80,0,seatedDepth,Math.PI+.19);
-  aoDecal(seated,0,.042,0,1.36,1.36,.44);
-  const portraitTarget=hitbox(seated,0,2.13,-.06,.48,.59,.48);
-  const leavePortrait=requireElement<HTMLButtonElement>('#leave-portrait');
-  const portraitButton=requireElement<HTMLButtonElement>('#map-portrait');
+  // The GLB provides the chair. Use a single poseable avatar for every outfit.
+  const chair=group(scene,-2.14,0,1.15,-Math.PI/2);
+  aoDecal(scene,-2.14,.042,1.15,1.36,1.36,.44);
+  const seatParts:T.Mesh[]=[];
+  const actor=group(scene,-2.14,0,1.15);
+  // A retractable footrest follows the lifted seat, keeping both feet supported.
+  const rest=group(actor,0,0,0);
+  box(rest,-.84,.016,0,.415,.05,.916,'#323440');
+  box(rest,-.423,.016,0,.715,.05,.102,'#6e717e');
+  cyl(rest,0,.016,0,.092,.1,'#515463');
+  const person=portrait(camera,actor,render);
+  target(hitbox(actor,-.07,2.03,0,.73,1.97,.78),person.visit,'Andrew Horbach · Close-up');
+  const outfits=new Map<number,T.Group>();
 
   const viewer=devices({camera,render,canvas,tvScreen:screenOff,phone});
   const showPhone=()=>viewer.open('phone');
@@ -341,8 +351,7 @@ function buildRoom() {
     razer: razer.group,
     ipod,
     phone,
-    aeron: seated,
-    desk_portrait: seated,
+    aeron: chair,
     nisya_perch: perches.nisya.perch,
     nisya_body: perches.nisya.body,
     nisya_head: perches.nisya.head,
@@ -387,51 +396,77 @@ function buildRoom() {
         anchor.add(model);
       }
     }
-    if (seated.getObjectByName('desk_portrait')) {
-      portraitButton.disabled=false;
-      target(portraitTarget,openPortrait,'Andrew · Close-up');
-    }
-    render();
+    // Extend only the piston of the merged chair mesh. Keep its wheels on the floor.
+    chair.traverse(node=>{
+      if(!(node instanceof T.Mesh))return;
+      const position=node.geometry.getAttribute('position');
+      const raised=position.clone();
+      for(let j=0;j<position.count;j++){
+        const y=position.getY(j);
+        raised.setY(j,y+(standingHeight-sittingHeight)*T.MathUtils.smoothstep(y,.46,.66));
+      }
+      node.geometry.morphAttributes.position=[raised];
+      node.geometry.morphTargetsRelative=false;
+      node.updateMorphTargets();
+      seatParts.push(node);
+    });
+    requireElement<HTMLButtonElement>('#map-portrait').disabled=false;
+    const originals=new Map<T.MeshStandardMaterial,T.Color>();
+    scene.traverse(node=>{
+      if(node instanceof T.Mesh && node.material instanceof T.MeshStandardMaterial)
+        originals.set(node.material,node.material.color.clone());
+    });
+    const layers=new Map<number,[T.Group,T.Group]>();
+    picker((i,id,userChoice)=>{
+      music.setTheme(id,userChoice);
+      for(const [m,color] of originals){
+        m.color.copy(color);
+        if(!i)continue;
+        if(/wall_|plank|sofa|woven|walnut|roman_blind/.test(m.name)){
+          const wall=m.name.includes('wall');
+          m.color.set((wall?['','#173138','#23204b','#fb809b','#ead8ad']:['','#185249','#463c81','#ffbab3','#d2b776'])[i]);
+          if(m.name.includes('sofa'))m.color.set(['','#006448','#992368','#17bdbe','#4a585c'][i]);
+        }
+      }
+      if(!outfits.has(i)){
+        const outfit=group(actor,0,0,0);
+        andrew(i,outfit,{group,mesh,box,cyl,label,paint,target,hitbox});
+        outfits.set(i,outfit);
+      }
+      outfits.forEach((g,k)=>g.visible=i===k);
+      if(i&&!layers.has(i)){
+        const layer=group(scene,0,0,0),station=group(top,0,0,0);
+        decorate(i,layer,station,{mesh,group,box,cyl,label,paint,target,hitbox},render);
+        layers.set(i,[layer,station]);
+      }
+      layers.forEach(([a,b],k)=>a.visible=b.visible=k===i);
+      sun.color.set(['#ffe1b5','#a0e9fa','#b788ff','#ffd0a5','#ffdfae'][i]);
+      sun.intensity=[2.65,1.25,1.15,2.52,2.4][i];
+      windowMoon.color.set(['#7da5ff','#00ffad','#00ddff','#ff6972','#ffbe87'][i]);
+      windowMoon.intensity=i?18:4.5;
+      rim.color.set(['#eb7874','#00ff96','#ff0078','#ff4396','#ff7143'][i]);
+      rim.intensity=i?32:13;
+      deskLampLight.color.set(['#ffb562','#58ff00','#ff0088','#ffaa66','#ff8731'][i]);
+      mobileStartX=i?.94:-1.6;
+      mobileCenterX=mobileStartX;
+      mobileViewWidth=i?14.7:8.4;
+      render();
+    });
+    person.start();
   }, undefined, err => {
     console.error('Failed to load 3D room assets:', err);
   });
 
   const sittingHeight=1.55,standingHeight=2.12;
   let angle=.69,pitch=.50,desiredHeight=sittingHeight;
-  const mobileViewWidth = 8.4;
-  const mobileStartX = -1.6;
+  let mobileViewWidth = 8.4;
+  let mobileStartX = -1.6;
   let mobileCenterX = mobileStartX;
   function mobileFraming() {
     return canvas.clientWidth <= 760 && canvas.clientWidth < canvas.clientHeight;
   }
   let pointer: RoomPointer | null = null;
   let liftFrame=0;
-  let portraitOpen=false;
-  function openPortrait(){
-    if(portraitButton.disabled)return;
-    portraitOpen=true;
-    document.body.classList.add('viewing-portrait');
-    leavePortrait.hidden=false;
-    status.textContent='';
-    canvas.style.cursor='';
-    leavePortrait.focus({preventScroll:true});
-    render();
-  }
-  function closePortrait(){
-    if(!portraitOpen)return;
-    portraitOpen=false;
-    document.body.classList.remove('viewing-portrait');
-    leavePortrait.hidden=true;
-    canvas.focus({preventScroll:true});
-    render();
-  }
-  leavePortrait.onclick=closePortrait;
-  window.addEventListener('keydown',event=>{
-    if(portraitOpen&&event.key==='Escape'){
-      event.preventDefault();
-      closePortrait();
-    }
-  });
   function toggleDesk(){
     desiredHeight=desiredHeight===sittingHeight?standingHeight:sittingHeight;
     liftControl.userData.title=desiredHeight===standingHeight?'Desk controls · Lower desk':'Desk controls · Raise desk';
@@ -445,8 +480,6 @@ function buildRoom() {
         top.position.y+=remaining*.16;
         liftFrame=requestAnimationFrame(step);
       }
-      // Roll clear of the keyboard and mouse as the tabletop lifts.
-      seated.position.z=seatedDepth+.39*T.MathUtils.smoothstep(top.position.y,sittingHeight,sittingHeight+.17);
       render();
     }
     step();
@@ -454,21 +487,19 @@ function buildRoom() {
   target(liftControl,toggleDesk,'Desk controls · Raise desk');
 
   function render(){
+    const lift=top.position.y-sittingHeight;
+    actor.position.y=lift;
+    rest.visible=lift>.09;
+    for(const part of seatParts)part.morphTargetInfluences![0]=lift/(standingHeight-sittingHeight);
     const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/Math.max(1,h);
     if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())) renderer.setSize(w,h,false);
     const mobile=mobileFraming();
     const centerX=mobile ? mobileCenterX : roomCenter;
-    const view=portraitOpen ? Math.max(2.84,2.28/aspect)
-      : mobile ? mobileViewWidth/aspect : Math.max(11.6,15.5/aspect);
+    const view=mobile ? mobileViewWidth/aspect : Math.max(12.1,15.5/aspect);
     Object.assign(camera,{left:-view*aspect/2,right:view*aspect/2,top:view/2,bottom:-view/2,near:.1,far:90});camera.updateProjectionMatrix();
     camera.position.set(centerX+20*Math.sin(angle)*Math.cos(pitch),1.85+20*Math.sin(pitch),20*Math.cos(angle)*Math.cos(pitch));
     const focus=new T.Vector3(centerX,1.85,0);
-    if(portraitOpen){
-      seated.getWorldPosition(focus);
-      focus.y+=1.29;
-      camera.position.copy(focus).add(new T.Vector3(.34,.48,2.7));
-    }
-    camera.lookAt(focus);viewer.pose(aspect,view,centerX);cats.pose(aspect,view,focus);renderer.render(scene,camera);viewer.align();
+    camera.lookAt(focus);viewer.pose(aspect,view,centerX);cats.pose(aspect,view,focus);person.pose(aspect);renderer.render(scene,camera);viewer.align();
   }
 
   const ray=new T.Raycaster();
@@ -482,8 +513,8 @@ function buildRoom() {
     let obj: T.Object3D | null | undefined = ray.intersectObjects(targets, true)[0]?.object;
     while (obj && !obj.userData.action) obj = obj.parent;
     return obj?.userData as RoomTarget | undefined;}
-  canvas.onpointerdown=e=>{if(viewer.active||portraitOpen)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,centerX:mobileCenterX,moved:false};canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(viewer.active||cats.active||portraitOpen)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
+  canvas.onpointerdown=e=>{if(viewer.active||person.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,centerX:mobileCenterX,moved:false};canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(viewer.active||cats.active||person.active)return;if(!pointer){const item=hit(e);status.textContent=item?.title||'';canvas.style.cursor=item?'pointer':'grab';return;}
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.moved ||= Math.hypot(dx,dy)>5;
     if(cats.active)return;
     if(mobileFraming()){
@@ -509,17 +540,15 @@ function buildRoom() {
     snow:showSnowboarding,
     skate:showLongboarding,
     desk:toggleDesk,
-    portrait:openPortrait,
+    portrait:person.visit,
     reset:()=>{mobileCenterX=mobileStartX;angle=.69;pitch=.50;render();},
   };
   for(const [name,action] of Object.entries(actions)){
     requireElement('#map-'+name).addEventListener('click',()=>{
       map.open=false;
       canvas.focus({preventScroll:true});
-      if(!viewer.active&&!cats.active){
-        if(name!=='portrait')closePortrait();
-        action();
-      }
+      if(person.active)person.close();
+      if(!viewer.active&&!cats.active)action();
     });
   }
   document.addEventListener('pointerdown',event=>{
@@ -533,8 +562,9 @@ function buildRoom() {
     }
   });
   canvas.addEventListener('keydown',e=>{
-    if(viewer.active||cats.active||portraitOpen||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(viewer.active||person.active||cats.active||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
     const key=e.key.toLowerCase();
+    if(key==='a'||key==='ф')person.visit();
     if(key==='d')toggleDesk();
     if(key==='c')actions.macbook();
     if(key==='b')actions.razer();

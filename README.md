@@ -6,6 +6,14 @@ My personal website is an interactive 3D room. Open the **Razer** to read field 
 
 [![The After Hours room, with a workbench and snowboard](sites/tech/static/img/editorial/room.webp)](https://andrewhorbach.com/)
 
+## Room styles
+
+Open the style menu at the bottom of the room to switch between Original, Slytherin, Neon, Miami and Japan. Select the seated avatar or press **A** with the scene focused to see the face, outfit and back views. Press **Escape** to return.
+
+The first style change starts the music. Turning Sound off keeps subsequent visits and style changes quiet. Both languages share `room.style` and `room.sound` in local storage. A first-party `roomPrefs` cookie backs up these choices for up to 400 days and refreshes on visits. Browsers may require a gesture to resume playback.
+
+Original uses the iPod playlist. The other four styles use original instrumental loops generated with ElevenLabs Music and served from Cloudflare R2 via [the media manifest](sites/tech/src/room/media.ts). Japan displays Hokusai’s [Under the Wave off Kanagawa](https://www.metmuseum.org/art/collection/search/45434), The Metropolitan Museum of Art, JP1847, public domain.
+
 ## Run locally
 
 Requires Node.js 20+, pnpm 9, and [Task](https://taskfile.dev/).
