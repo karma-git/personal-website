@@ -1,5 +1,25 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Andrew's room</title><link rel="stylesheet" href="room.css"></head><body>
-<header><div class="brand"><i></i> Andrew Horbach</div><nav><button id="sound" aria-controls="music-mini" aria-pressed="false">♫ Sound off</button><a id="reading-view" href="../?reading=1" target="_top">Reading view ↗</a><details id="room-map">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Andrew's room</title>
+<link rel="modulepreload" href="room.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link id="room-model" href="models/room-assets.glb" as="fetch" crossorigin>
+<script>
+  if (location.pathname.startsWith('/ru/')) document.documentElement.lang = 'ru';
+  const model = document.getElementById('room-model');
+  const url = new URL(location.href);
+  if (url.searchParams.has('room-retry')) {
+    // Bypass a potentially corrupt immutable response on explicit retry.
+    url.searchParams.delete('room-retry');
+    history.replaceState(history.state, '', url);
+    model.dataset.retry = 'true';
+  } else {
+    if (model.dataset.packed && window.DecompressionStream) model.href = model.dataset.packed;
+    performance.mark('room:request');
+    model.rel = 'preload';
+  }
+</script>
+<link rel="stylesheet" href="room.css">
+</head><body>
+<header><div class="brand"><i></i> Andrew Horbach</div><nav><button id="sound" inert aria-controls="music-mini" aria-pressed="false">♫ Sound off</button><a id="reading-view" href="../?reading=1" target="_top"><span lang="en">Reading view</span><span lang="ru">Режим чтения</span> ↗</a><details id="room-map" inert>
   <summary>Room map</summary>
   <div class="room-map-items">
     <button id="map-ipod" type="button">iPod <small>Music</small></button>
@@ -16,7 +36,36 @@
     <button id="map-reset" type="button">Reset view</button>
   </div>
 </details><a id="room-language" href="../ru/" target="_top" lang="ru" hreflang="ru" aria-label="Читать на русском">RU</a></nav></header>
-<main><div class="intro"><small>DEVOPS / SRE</small><h1>After hours<span>.</span></h1></div><canvas tabindex="0" aria-keyshortcuts="D C B M" aria-label="Interactive model of Andrew’s room. Drag to rotate. Press D to adjust the desk, C for the MacBook CV, B for the Razer Tech Blog, or M for the music player."></canvas><div id="status" role="status"></div><div id="device-screen" hidden>
+<main>
+<section id="startup">
+  <svg viewBox="0 0 300 142" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#c49f91">
+      <path d="M22 124h256M42 132h47m8 0h8m104 0h32M40 43h10m-5-5v10m196-19h10m-5-5v10M191 9v6m-3-3h6"/>
+      <path d="M51 74h148m-66-47v82" opacity=".3"/>
+    </g>
+    <path d="M67 112V34q0-7 7-7h118q7 0 7 7v78" fill="#231f29"/>
+    <rect x="76" y="36" width="114" height="67" rx="3" fill="#383142" stroke="#997a76"/>
+    <path d="m93 61 8 7-8 7m15 0h11" stroke="#ffac85" stroke-width="4"/>
+    <path d="M51 112h164l-8 12H59z" fill="#514044"/>
+    <path d="M172 50a14 14 0 1 1-17-7 14 14 0 0 0 17 7" fill="#ffc676" stroke="none"/>
+    <path d="M142 124c0-22 16-39 39-39s39 13 39 39" fill="#da7057"/>
+    <path d="M168 89l7 10m4-13 6 9" stroke="#8c413e" stroke-width="5"/>
+    <path d="M197 105V78l16 12q8-2 16 0l15-12v27q0 19-23 19t-24-19Z" fill="#ffb38b"/>
+    <path d="M206 104q3 4 7 0m14 0q3 4 7 0m-15 5h3" stroke="#35242a"/>
+    <path d="M181 119h-37q-16 0-19-13" stroke="#ffb38b" stroke-width="9"/>
+  </svg>
+  <div class="load-label">
+    <span id="load-stage" role="status"><span lang="en">Loading room</span><span lang="ru">Загружаем комнату</span></span>
+    <span id="load-percent" aria-hidden="true"></span>
+  </div>
+  <div id="load-track" role="progressbar" aria-labelledby="load-stage"><i></i></div>
+  <div id="load-error" role="alert">
+    <span lang="en">Couldn’t open the room. Try again or choose Reading view.</span>
+    <span lang="ru">Не удалось открыть комнату. Попробуйте ещё раз или выберите «Режим чтения».</span>
+  </div>
+  <button type="button" id="retry"><span lang="en">Try again</span><span lang="ru">Повторить</span></button>
+</section>
+<div class="intro"><small>DEVOPS / SRE</small><h1>After hours<span>.</span></h1></div><canvas inert tabindex="0" aria-keyshortcuts="D C B M" aria-label="Interactive model of Andrew’s room. Drag to rotate. Press D to adjust the desk, C for the MacBook CV, B for the Razer Tech Blog, or M for the music player."></canvas><div id="status" role="status"></div><div id="device-screen" hidden>
 <section id="twitch" aria-label="Twitch · karma_k8s" hidden>
   <div class="twitch-bar">
     <strong>karma_k8s</strong>
@@ -139,4 +188,11 @@
   <audio id="music-audio" preload="none"></audio>
 </dialog>
 <script type="module" src="locale.js"></script>
-<script type="module" src="room.js"></script></body></html>
+<script>
+  document.getElementById('retry').onclick = () => {
+    const next = new URL(location.href);
+    next.searchParams.set('room-retry', '1');
+    location.replace(next);
+  };
+</script>
+<script type="module" src="startup.js" onerror="document.getElementById('startup').classList.add('failed')"></script></body></html>

@@ -33,7 +33,10 @@ test('room style, sound and portrait controls work across both homepages', async
   await expect(page).toHaveURL(/\/ru\/$/);
   await expect(picker).toHaveText('Майами', {timeout: 30_000});
   await expect(audio).toHaveJSProperty('paused', true);
-  await room.locator('canvas').press('a');
+  // The saved theme is bound before the first frame. press() does not wait for visibility.
+  const canvas = room.locator('canvas');
+  await expect(canvas).toBeVisible({timeout: 30_000});
+  await canvas.press('a');
   await room.getByRole('button', {name: 'Со спины'}).click();
   await page.keyboard.press('Escape');
   await expect(picker).toBeVisible();

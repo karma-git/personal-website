@@ -6,7 +6,7 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "start": "pnpm build:room && concurrently --kill-others --names room,site \"tsc --project tsconfig.room.json --watch\" \"docusaurus start --port 3000\"",
-    "build": "pnpm build:room && docusaurus build",
+    "build": "pnpm build:room && docusaurus build && node scripts/pack-room.mjs",
     "swizzle": "docusaurus swizzle",
     "clear": "docusaurus clear",
     "serve": "docusaurus serve",
