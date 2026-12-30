@@ -101,7 +101,7 @@ test('the room counts actions and only the first actual clip play', async ({page
   await expect(clip).toHaveAttribute('src', /tetnuldi-t2-0220-0300\.mp4$/);
   await room.locator('#exit-device').click();
   await expect(room.locator('#device-controls')).toBeHidden();
-  await room.getByRole('link', {name: /Reading view/}).click();
+  await room.getByRole('link', {name: /Режим чтения/}).click();
   await expect(page).toHaveURL(/\/ru\/\?reading=1$/);
   await expect.poll(() => events.slice()).toEqual(['cv_open:ru', 'clip_play:ru:skate', 'clip_play:ru:snow', 'reading_view_open:ru']);
 });

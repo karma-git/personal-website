@@ -1,13 +1,12 @@
 import {andrew} from './andrew.js';
 import {portrait} from './portrait.js';
 import {picker,decorate} from "./styles.js";
-import {trackRoomEvent} from './analytics.js';
 import {requireElement} from './dom.js';
 import {catPerches,catViewer} from './cats.js';
 import {afterHoursPoster} from './after-hours.js';
 import {filmGear} from './film-gear.js';
 import * as T from './vendor/three.module.min.js';
-import {GLTFLoader} from './vendor/GLTFLoader.js';
+import {GLTFLoader, type GLTF} from './vendor/GLTFLoader.js';
 import {devices} from './devices.js';
 import {blogTerminal} from './blog-terminal.js';
 import {cvTerminal} from './cv-terminal.js';
@@ -29,13 +28,7 @@ interface RoomTarget {
   title: string;
 }
 
-const canvas=requireElement<HTMLCanvasElement>('canvas'), status=requireElement('#status');
-requireElement('#reading-view').addEventListener('click', () => trackRoomEvent({event: 'reading_view_open'}));
-const music=musicPlayer(canvas,requireElement<HTMLButtonElement>('#sound'));
-try { buildRoom(); } catch(error) {
-  console.error(error);
-  status.textContent='3D unavailable on this device. Open Reading view to explore the site.';
-}
+performance.mark('room:module');
 
 function createStudioEnvironment(renderer: T.WebGLRenderer): T.Texture {
   const envScene = new T.Scene();
@@ -76,8 +69,12 @@ function createSoftAoTexture(): T.CanvasTexture {
   return tex;
 }
 
-function buildRoom() {
+export async function buildRoom(canvas: HTMLCanvasElement, model: Promise<ArrayBuffer>) {
+  const status=requireElement('#status');
+  const music=musicPlayer(canvas,requireElement<HTMLButtonElement>('#sound'));
+  performance.mark('room:renderer-start');
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.debug.onShaderError = () => { throw Error('Room shader compilation failed'); };
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -86,6 +83,7 @@ function buildRoom() {
 
   const scene=new T.Scene(), camera=new T.OrthographicCamera();
   scene.environment = createStudioEnvironment(renderer);
+  performance.mark('room:environment');
 
   const colors = new Map<string, T.MeshStandardMaterial>();
   function material(value: string | T.Material): T.Material {
@@ -371,7 +369,7 @@ function buildRoom() {
     snowboard,
   };
 
-  new GLTFLoader().load('./models/room-assets.glb', gltf => {
+  function bind(gltf: GLTF) {
     gltf.scene.traverse(node => {
       if (node instanceof T.Mesh) {
         const mats = Array.isArray(node.material) ? node.material : [node.material];
@@ -390,11 +388,10 @@ function buildRoom() {
     });
     for (const [assetName, anchor] of Object.entries(gltfBindings)) {
       const model = gltf.scene.getObjectByName(assetName);
-      if (model) {
-        model.position.set(0, 0, 0);
-        model.rotation.set(0, 0, 0);
-        anchor.add(model);
-      }
+      if (!model) throw Error(`Missing room model: ${assetName}`);
+      model.position.set(0, 0, 0);
+      model.rotation.set(0, 0, 0);
+      anchor.add(model);
     }
     // Extend only the piston of the merged chair mesh. Keep its wheels on the floor.
     chair.traverse(node=>{
@@ -453,9 +450,7 @@ function buildRoom() {
       render();
     });
     person.start();
-  }, undefined, err => {
-    console.error('Failed to load 3D room assets:', err);
-  });
+  }
 
   const sittingHeight=1.55,standingHeight=2.12;
   let angle=.69,pitch=.50,desiredHeight=sittingHeight;
@@ -486,7 +481,9 @@ function buildRoom() {
   }
   target(liftControl,toggleDesk,'Desk controls · Raise desk');
 
+  let bound = false;
   function render(){
+    if (!bound) return;
     const lift=top.position.y-sittingHeight;
     actor.position.y=lift;
     rest.visible=lift>.09;
@@ -573,5 +570,45 @@ function buildRoom() {
   target(tv,showChannels,'TV · Channel select');
   target(ps,showChannels,'PlayStation · Power on TV');
   target(pad,showChannels,'Controller · Channel select');
-  new ResizeObserver(render).observe(canvas);render();
+  // Skip the partial scene and the initial ResizeObserver callback's duplicate draw.
+  const manager = new T.LoadingManager();
+  let missingTexture = false;
+  manager.onError = () => { missingTexture = true; };
+  const data = await model;
+  performance.mark('room:parse');
+  const gltf = await new GLTFLoader(manager).parseAsync(data, './models/');
+  if (missingTexture) throw Error('Room texture unavailable');
+  performance.mark('room:parsed');
+  bind(gltf);
+  bound = true;
+  performance.mark('room:bound');
+  render();
+  performance.mark('room:rendered');
+  new ResizeObserver(() => {
+    const ratio = renderer.getPixelRatio();
+    if (canvas.width !== Math.floor(canvas.clientWidth * ratio) ||
+        canvas.height !== Math.floor(canvas.clientHeight * ratio)) render();
+  }).observe(canvas);
+
+  // render() submits work. Keep the loader until the GPU has actually finished it.
+  const gl = renderer.getContext();
+  if ('fenceSync' in gl) {
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!sync) throw Error('Could not queue first room frame');
+    gl.flush();
+    try {
+      let state;
+      do {
+        await new Promise(requestAnimationFrame);
+        state = gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === null || gl.isContextLost()) throw Error('WebGL fence failed');
+      } while (state !== gl.SIGNALED);
+    } finally {
+      gl.deleteSync(sync);
+    }
+  } else {
+    gl.finish();
+    await new Promise(requestAnimationFrame);
+  }
+  if (gl.isContextLost()) throw Error('WebGL context lost');
 }
