@@ -9,7 +9,7 @@ const V=(a:Point)=>new T.Vector3(...a);
 export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
   const robe=i===1, club=i===2, palm=i===3,samurai=i===4,cyprus=i===5;
   const skin='#d5906b', ear='#b76850',hair='#733b20',beard='#8a4625';
-  const cloth=['#35394a','#101d22','#161b2b','#00a89d','#181921','#0d4ec9'][i];
+  const cloth=['#35394a','#101d22','#161b2b','#00a89d','#181921','#134878'][i];
   const trim=['#747588','#00995a','#ea3057','#fde49e','#bd3322','#f4f7fc'][i];
   const pants=palm?'#335f98':cyprus?'#161820':'#202535';
   const gold=new T.MeshStandardMaterial({color:'#e4ae61',metalness:.65,roughness:.27});
@@ -93,34 +93,98 @@ export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
     if(robe)line(b,[[s*.04,1.818,.32],[s*.041,1.43,.267],[s*.073,1.07,.272]],.027,trim);
   }
   if(cyprus){
-    // Open royal-blue tracksuit jacket over a flush white singlet, standing collar & gold medallion chain
-    loft(b,[
-      [1.03,.158,.082,.215],
-      [1.36,.168,.082,.222],
-      [1.72,.166,.080,.248],
-      [1.88,.154,.068,.252],
-      [1.92,.12,.038,.256],
-    ],'#f4f6fa');
-    // Flush upper-chest tan skin above the scooped white singlet neckline
-    loft(b,[
-      [1.90,.122,.034,.255],
-      [2.01,.126,.032,.238],
-      [2.09,.108,.026,.206],
-    ],skin);
-    // Standing royal-blue tracksuit collar with crisp white inner trim
-    loft(b,[[2.04,.198,.168,.092],[2.16,.190,.160,.092]],cloth);
-    line(b,[[-.175,2.156,.148],[-.172,2.165,.02],[0,2.172,-.064],[.172,2.165,.02],[.175,2.156,.148]],.016,trim);
-    for(const s of [-1,1]){
-      // Crisp white zipper piping down the unzipped front edges + diagonal lower side stripe
-      line(b,[[s*.172,2.148,.155],[s*.184,1.94,.265],[s*.168,1.52,.265],[s*.156,1.05,.252]],.019,trim);
-      line(b,[[s*.175,1.29,.255],[s*.285,1.20,.19],[s*.325,1.12,.06]],.036,trim);
-      // White singlet straps inside the open collar
-      line(b,[[s*.142,2.08,.182],[s*.132,1.98,.26],[s*.12,1.87,.292]],.02,'#f4f6fa');
+    // Greece Adidas national team football jersey: deep Aegean navy with white V-neck,
+    // tonal darker vertical pinstripes, 3 white shoulder stripes, ΕΛΛΑΣ crest & Adidas logo
+    const stripeDark='#0b2f52';
+    // Tonal vertical pinstripes down front & back of torso
+    for(const k of [-3,-2,-1,0,1,2,3]){
+      const ang=k*.26;
+      const fx=(w:number)=>w*Math.sin(ang);
+      const fz=(d:number,z:number,dir:number)=>z+dir*d*Math.cos(ang)+dir*.004;
+      for(const dir of [1,-1]){
+        line(b,[
+          [fx(.31),1.06,fz(.267,0,dir)],
+          [fx(.343),1.22,fz(.276,0,dir)],
+          [fx(.32),1.53,fz(.231,.03,dir)],
+          [fx(.393),1.895,fz(.249,.072,dir)],
+          [fx(.36),2.01,fz(.204,.085,dir)],
+        ],.007,stripeDark);
+      }
     }
-    // Gold chain & circular gold medallion resting clearly on the chest/singlet
-    line(b,[[-.122,2.08,.205],[-.088,1.94,.308],[0,1.745,.352],[.088,1.94,.308],[.122,2.08,.205]],.013,gold);
-    const medallion=cyl(b,0,1.725,.358,.048,.015,gold);
-    medallion.rotation.x=Math.PI/2;
+    // Tan skin V-neck triangle at upper chest
+    loft(b,[
+      [1.96,.042,.018,.296],
+      [2.04,.095,.026,.268],
+      [2.11,.118,.032,.215],
+    ],skin);
+    // Crisp white ribbed V-neck jersey collar
+    line(b,[
+      [-.168,2.102,.152],
+      [-.165,2.125,.025],
+      [0,2.132,-.068],
+      [.165,2.125,.025],
+      [.168,2.102,.152],
+    ],.024,trim);
+    line(b,[
+      [-.168,2.102,.152],
+      [-.105,2.035,.272],
+      [0,1.958,.314],
+      [.105,2.035,.272],
+      [.168,2.102,.152],
+    ],.024,trim);
+    // 3 white Adidas stripes across each shoulder seam
+    for(const s of [-1,1]){
+      for(const dz of [-.036,0,.036]){
+        line(b,[
+          [s*.185,2.115,.088+dz],
+          [s*.295,2.082,.084+dz],
+          [s*.395,2.020,.076+dz],
+        ],.0095,trim);
+      }
+    }
+    // Helper for transparent crest / logo decals that follow torso lighting cleanly
+    const decal=(w:number,h:number,draw:(c:CanvasRenderingContext2D,cw:number,ch:number)=>void)=>{
+      const cv=document.createElement('canvas');
+      cv.width=256;cv.height=Math.round(256*h/w);
+      const ctx=cv.getContext('2d')!;
+      draw(ctx,cv.width,cv.height);
+      const tex=new T.CanvasTexture(cv);
+      tex.colorSpace=T.SRGBColorSpace;
+      return new T.MeshStandardMaterial({map:tex,transparent:true,roughness:.72,depthWrite:false});
+    };
+    // Left chest (+x): Greek Football Federation crest (ΕΛΛΑΣ + cross + vertical stripes)
+    const crest=mesh(b,new T.PlaneGeometry(.105,.128),decal(.105,.128,(c,w,h)=>{
+      c.fillStyle='#0c3766';
+      c.beginPath();
+      c.moveTo(w*.14,h*.08);c.lineTo(w*.86,h*.08);c.lineTo(w*.86,h*.64);
+      c.quadraticCurveTo(w*.86,h*.88,w*.5,h*.95);
+      c.quadraticCurveTo(w*.14,h*.88,w*.14,h*.64);
+      c.closePath();c.fill();
+      c.strokeStyle='#f4f7fc';c.lineWidth=14;c.stroke();
+      // ΕΛΛΑΣ header
+      c.fillStyle='#f4f7fc';c.font='900 34px sans-serif';c.textAlign='center';c.textBaseline='middle';
+      c.fillText('ΕΛΛΑΣ',w/2,h*.22);
+      // White Greek cross
+      c.fillRect(w*.44,h*.32,w*.12,h*.26);
+      c.fillRect(w*.28,h*.41,w*.44,h*.08);
+      // Lower vertical blue/white stripes
+      for(let k=0;k<4;k++)c.fillRect(w*(.24+k*.155),h*.62,w*.08,h*.22);
+    }),.155,1.845,.308);
+    crest.rotation.set(-.12,.38,0);
+    crest.castShadow=false;
+    // Right chest (-x): White Adidas 3-bar performance logo
+    const adidas=mesh(b,new T.PlaneGeometry(.11,.085),decal(.11,.085,(c,w,h)=>{
+      c.fillStyle='#f4f7fc';
+      c.save();
+      c.translate(w*.5,h*.55);
+      c.rotate(-.42);
+      c.fillRect(-52,4,24,42);
+      c.fillRect(-16,-16,24,62);
+      c.fillRect(20,-36,24,82);
+      c.restore();
+    }),-.155,1.845,.308);
+    adidas.rotation.set(-.12,-.38,0);
+    adidas.castShadow=false;
   }
   if(club||samurai){
     const sword=group(b,0,1.693,-.346);sword.rotation.z=-.736;
@@ -185,25 +249,30 @@ export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
     const elbow:Point=[-.428+s*.094,1.765,s*.455];
     const wrist:Point=[-1.026,1.751,.128+s*.205];
     const cuff=V(shoulder).lerp(V(elbow),.704).toArray() as Point;
+    const shortSleeve=palm||cyprus;
     oval(a,shoulder,[.174,.178,.175],cloth);
     link(a,shoulder,cuff,.174,.15,cloth);
-    link(a,cuff,elbow,palm?.11:.149,palm?.102:.134,palm?skin:cloth);
-    oval(a,elbow,[.138,.129,.135],palm?skin:cloth);
-    link(a,elbow,wrist,palm?.104:.13,.078,palm?skin:cloth);
-    if(!palm)link(a,V(elbow).lerp(V(wrist),.82).toArray() as Point,wrist,.092,.083,trim);
+    link(a,cuff,elbow,shortSleeve?.11:.149,shortSleeve?.102:.134,shortSleeve?skin:cloth);
+    oval(a,elbow,[.138,.129,.135],shortSleeve?skin:cloth);
+    link(a,elbow,wrist,shortSleeve?.104:.13,.078,shortSleeve?skin:cloth);
+    if(!shortSleeve)link(a,V(elbow).lerp(V(wrist),.82).toArray() as Point,wrist,.092,.083,trim);
     if(cyprus){
-      // White athletic stripe running along the royal-blue tracksuit sleeves
-      line(a,[
-        [shoulder[0],shoulder[1]+.148,shoulder[2]+s*.03],
-        [elbow[0]+.01,elbow[1]+.122,elbow[2]+s*.04],
-        [wrist[0]+.06,wrist[1]+.088,wrist[2]+s*.02],
-      ],.022,trim);
-      // Shiny gold wristwatch on the left wrist
+      // 3 white Adidas stripes along the top of the short jersey sleeves
+      for(const dz of [-.034,0,.034]){
+        line(a,[
+          [shoulder[0]+dz*.5,shoulder[1]+.152,shoulder[2]+s*.01+dz],
+          [cuff[0]+dz*.4,cuff[1]+.134,cuff[2]+s*.02+dz],
+        ],.009,trim);
+      }
+      // Subtle sleeve hem trim
+      const hemA=V(shoulder).lerp(V(cuff),.92).toArray() as Point;
+      link(a,hemA,cuff,.154,.152,'#0b2f52');
+      // Matte black sport watch on the left wrist (matching reference photo)
       if(s===1){
-        const watchA=V(elbow).lerp(V(wrist),.87).toArray() as Point;
-        const watchB=V(elbow).lerp(V(wrist),.96).toArray() as Point;
-        link(a,watchA,watchB,.094,.090,gold);
-        oval(a,[watchB[0]+.02,watchB[1]+.065,watchB[2]+.02],[.044,.024,.052],gold);
+        const watchA=V(elbow).lerp(V(wrist),.85).toArray() as Point;
+        const watchB=V(elbow).lerp(V(wrist),.95).toArray() as Point;
+        link(a,watchA,watchB,.094,.090,'#17191f');
+        oval(a,[watchB[0]+.02,watchB[1]+.065,watchB[2]+.02],[.046,.022,.050],'#1d2028');
       }
     }
     if(palm)leaf(a,shoulder[0]-.06,1.931,shoulder[2]+.16,-.6);

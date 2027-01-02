@@ -3,7 +3,7 @@ import type {Options, ThemeConfig} from '@docusaurus/preset-classic';
 import {themes as prismThemes} from 'prism-react-renderer';
 
 const gitOrg = 'karma-git';
-const gitRepoName = 'kb-v2';
+const gitRepoName = 'ego';
 
 export default async function createConfig(): Promise<Config> {
   const remarkMath = (await import('remark-math')).default;
