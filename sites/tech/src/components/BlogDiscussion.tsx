@@ -21,7 +21,7 @@ export default function BlogDiscussion({term, locale}: BlogDiscussionProps) {
         {() => (
           <Giscus
             key={term}
-            repo="karma-git/personal-website"
+            repo="karma-git/ego"
             repoId="R_kgDOSyi7bw"
             category="Announcements"
             categoryId="DIC_kwDOSyi7b84DMmvC"

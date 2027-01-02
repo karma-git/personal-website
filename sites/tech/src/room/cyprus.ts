@@ -482,11 +482,11 @@ export function cyprus(
     c.fillStyle = AEGEAN;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '900 94px Georgia, serif';
-    c.fillText('CYPRUS', w / 2, h * 0.45);
+    c.font = '900 72px Georgia, serif';
+    c.fillText('ΑΦΤΕΡ ΧΑΟΥΕΡΣ', w / 2, h * 0.45, w * 0.90);
     c.fillStyle = '#2466a8';
     c.font = '700 28px monospace';
-    c.fillText('ΚΥΠΡΟΣ  ·  FOUKOU  &  FRAPPÉ', w / 2, h * 0.72);
+    c.fillText('ΚΥΠΡΟΣ  ·  FOUKOU  ·  FRAPPÉ  ·  KEO', w / 2, h * 0.72);
   });
 
   // 5. Potted Mediterranean Olive / Lemon Tree tucked neatly clear of console & foukou
@@ -530,8 +530,9 @@ export function cyprus(
     }
   }
 
-  // 6. Iconic Cypriot Iced Frappé on the Coffee Table (world: 0.99, 0.53, 0.58)
-  const frappe = group(root, 0.99, 0.53, 0.58);
+  // 6. Cypriot Coffee Table spread: Iced Frappé, KEO beer can, ashtray with lit cigarette & cigarette pack
+  // 6a. Iconic Cypriot Iced Frappé (left-center of coffee table)
+  const frappe = group(root, 0.64, 0.53, 0.54);
   const glassMat = new T.MeshStandardMaterial({color: '#e8f4ff', transparent: true, opacity: 0.38, roughness: 0.12, metalness: 0.1});
   cyl(frappe, 0, 0.145, 0, 0.068, 0.28, glassMat);
   cyl(frappe, 0, 0.105, 0, 0.061, 0.17, '#3d2213'); // Iced coffee body
@@ -543,6 +544,137 @@ export function cyprus(
     new T.Vector3(0.09, 0.37, 0.02),
   ]);
   mesh(frappe, new T.TubeGeometry(strawCurve, 16, 0.009, 8), AEGEAN_LIGHT, 0, 0, 0);
+
+  // 6b. Cold can of KEO Cyprus Beer (right side of coffee table)
+  const keo = group(root, 1.24, 0.53, 0.44, -0.55);
+  const keoTex = makeCanvasTexture(512, 256, (c, w, h) => {
+    // Classic KEO gold-cream & deep Cypriot green wrap
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#e6b83a');
+    bg.addColorStop(0.24, '#f6e1a4');
+    bg.addColorStop(0.76, '#f6e1a4');
+    bg.addColorStop(1, '#d6a228');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+    // Deep forest-green & red horizontal KEO bands
+    c.fillStyle = '#0f5c36';
+    c.fillRect(0, 14, w, 24);
+    c.fillRect(0, h - 38, w, 24);
+    c.fillStyle = '#c4242b';
+    c.fillRect(0, 40, w, 7);
+    c.fillRect(0, h - 47, w, 7);
+    // Bold KEO emblem repeated on front & back so it's readable from any camera angle
+    for (const cx of [w * 0.25, w * 0.75]) {
+      c.fillStyle = '#0f5c36';
+      c.beginPath();
+      c.ellipse(cx, h * 0.50, 92, 58, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#d49e22';
+      c.lineWidth = 6;
+      c.stroke();
+      c.fillStyle = '#fff9e6';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '900 58px Georgia, serif';
+      c.fillText('KEO', cx, h * 0.46);
+      c.fillStyle = '#f2cc5a';
+      c.font = '700 17px sans-serif';
+      c.fillText('CYPRUS BEER', cx, h * 0.65);
+    }
+  });
+  const keoBodyMat = new T.MeshStandardMaterial({map: keoTex, metalness: 0.42, roughness: 0.28});
+  const aluMat = new T.MeshStandardMaterial({color: '#d8e0e8', metalness: 0.85, roughness: 0.22});
+  mesh(keo, new T.CylinderGeometry(0.052, 0.052, 0.175, 24, 1, true), keoBodyMat, 0, 0.10, 0);
+  mesh(keo, new T.CylinderGeometry(0.046, 0.052, 0.015, 24), aluMat, 0, 0.195, 0); // Tapered shoulder
+  mesh(keo, new T.CylinderGeometry(0.052, 0.046, 0.012, 24), aluMat, 0, 0.006, 0); // Tapered base
+  cyl(keo, 0, 0.203, 0, 0.044, 0.004, '#b8c3cf'); // Recessed aluminum lid
+  box(keo, 0.012, 0.207, 0, 0.024, 0.003, 0.014, aluMat); // Pull tab
+  cyl(keo, -0.014, 0.206, 0, 0.011, 0.003, '#2b323b'); // Opened sip hole
+
+  // 6c. Aegean ceramic ashtray with resting lit cigarette (front-center of coffee table)
+  const ashtray = group(root, 0.92, 0.53, 0.66);
+  const ashOuterMat = new T.MeshStandardMaterial({color: WHITEWASH, roughness: 0.25, metalness: 0.05});
+  const ashBlueMat = new T.MeshStandardMaterial({color: AEGEAN, roughness: 0.3});
+  cyl(ashtray, 0, 0.022, 0, 0.092, 0.044, ashOuterMat);
+  cyl(ashtray, 0, 0.022, 0, 0.094, 0.012, ashBlueMat); // Aegean blue accent stripe
+  cyl(ashtray, 0, 0.036, 0, 0.072, 0.022, '#2b2d30'); // Dark recessed bowl
+  cyl(ashtray, 0, 0.046, 0, 0.058, 0.006, '#7a7b7e'); // Fine grey ash bed
+  // Four rim notches
+  for (let n = 0; n < 4; n++) {
+    const a = (n * Math.PI) / 2;
+    const notch = box(ashtray, Math.cos(a) * 0.082, 0.043, Math.sin(a) * 0.082, 0.024, 0.010, 0.018, '#3a3d42');
+    notch.rotation.y = -a;
+  }
+  // Stubbed-out cigarette butt inside the bowl
+  const butt = group(ashtray, -0.022, 0.052, 0.014, 0.8);
+  butt.rotation.z = 0.22;
+  cyl(butt, -0.012, 0, 0, 0.0065, 0.024, '#d6924a').rotation.z = Math.PI / 2;
+  cyl(butt, 0.008, 0, 0, 0.0063, 0.016, '#e8e4dc').rotation.z = Math.PI / 2;
+  // Lit cigarette resting on the rim notch
+  const cig = group(ashtray, 0.035, 0.051, -0.012, 0.35);
+  cig.rotation.z = 0.09;
+  cyl(cig, 0.042, 0, 0, 0.0068, 0.030, '#d6924a').rotation.z = Math.PI / 2; // Tan filter
+  cyl(cig, -0.006, 0, 0, 0.0065, 0.068, '#f4f2ec').rotation.z = Math.PI / 2; // White paper
+  cyl(cig, -0.044, 0, 0, 0.0063, 0.010, '#4c4a48').rotation.z = Math.PI / 2; // Ash tip
+  const cigEmberMat = new T.MeshBasicMaterial({color: '#ff5214', toneMapped: false});
+  mesh(cig, new T.SphereGeometry(0.0068, 8, 8), cigEmberMat, -0.050, 0, 0); // Glowing tip
+
+  // Subtle curling cigarette smoke wisps (animated in step() below)
+  const cigWisps: {mesh: T.Mesh<T.SphereGeometry, T.MeshBasicMaterial>; phase: number}[] = [];
+  const wispGeo = new T.SphereGeometry(0.022, 8, 6);
+  for (let k = 0; k < 5; k++) {
+    const mat = new T.MeshBasicMaterial({color: '#dce6f2', transparent: true, opacity: 0.24, depthWrite: false});
+    const m = new T.Mesh(wispGeo, mat);
+    ashtray.add(m);
+    cigWisps.push({mesh: m, phase: k / 5});
+  }
+
+  // 6d. Classic flip-top cigarette pack lying beside the ashtray (back-center of coffee table)
+  const cigPack = group(root, 0.96, 0.53, 0.37, -0.34);
+  const packTopTex = makeCanvasTexture(256, 384, (c, w, h) => {
+    c.fillStyle = '#f4f2ec';
+    c.fillRect(0, 0, w, h);
+    // Classic red chevron top
+    c.fillStyle = '#c82026';
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(w, 0);
+    c.lineTo(w, h * 0.44);
+    c.lineTo(w * 0.5, h * 0.28);
+    c.lineTo(0, h * 0.44);
+    c.closePath();
+    c.fill();
+    // Gold crest bar
+    c.fillStyle = '#d4a336';
+    c.fillRect(w * 0.38, h * 0.38, w * 0.24, 18);
+    // Bold wordmark & subtle bottom label
+    c.fillStyle = '#1b1d22';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '900 44px Georgia, serif';
+    c.fillText('CYPRUS', w / 2, h * 0.58);
+    c.fillStyle = '#4a4d55';
+    c.font = '700 20px sans-serif';
+    c.fillText('FILTER', w / 2, h * 0.70);
+    c.strokeStyle = '#1b1d22';
+    c.lineWidth = 6;
+    c.strokeRect(24, h * 0.78, w - 48, h * 0.16);
+  });
+  const packWhite = new T.MeshStandardMaterial({color: '#f2f0ea', roughness: 0.52});
+  const packRed = new T.MeshStandardMaterial({color: '#c82026', roughness: 0.48});
+  const packTopMat = new T.MeshStandardMaterial({map: packTopTex, roughness: 0.46});
+  const packMesh = new T.Mesh(
+    new T.BoxGeometry(0.088, 0.032, 0.132),
+    [packWhite, packWhite, packTopMat, packWhite, packWhite, packRed],
+  );
+  packMesh.position.set(0, 0.016, 0);
+  packMesh.castShadow = true;
+  packMesh.receiveShadow = true;
+  cigPack.add(packMesh);
+  // Two cigarettes peeking slightly out of the top foil end
+  for (const cx of [-0.016, 0.004]) {
+    cyl(cigPack, cx, 0.017, -0.076, 0.0064, 0.032, '#d6924a').rotation.x = Math.PI / 2;
+  }
 
   // 7. THE STAR: Cypriot Foukou (мангал) with sizzling Souvlaki skewers, embers & rising smoke!
   const foukou = group(root, 5.02, 0.05, 0.68, -0.32);
@@ -793,6 +925,19 @@ export function cyprus(
       );
       sp.mesh.material.opacity = Math.max(0, 1 - t) * (0.65 + stoked * 0.35);
       sp.mesh.scale.setScalar(0.6 + (1 - t) * (0.5 + stoked * 0.6));
+    }
+
+    // Gentle curling smoke wisps rising from the lit cigarette in the ashtray
+    for (const wisp of cigWisps) {
+      const t = (wisp.phase + simTime * 0.34) % 1;
+      wisp.mesh.position.set(
+        -0.012 + Math.sin(t * 6.5 + wisp.phase * 10) * (0.012 + t * 0.038),
+        0.072 + t * 0.34,
+        0.006 + Math.cos(t * 5.0 + wisp.phase * 8) * 0.018 * t,
+      );
+      const s = 0.45 + t * 1.45;
+      wisp.mesh.scale.set(s, s * 0.85, s);
+      wisp.mesh.material.opacity = Math.sin(t * Math.PI) * 0.24;
     }
   }
 
