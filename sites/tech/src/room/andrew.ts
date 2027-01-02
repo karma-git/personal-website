@@ -7,11 +7,11 @@ const V=(a:Point)=>new T.Vector3(...a);
 
 // All dimensions in the room GLB's units. Origin directly above the chair spindle.
 export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
-  const robe=i===1, club=i===2, palm=i===3,samurai=i===4;
+  const robe=i===1, club=i===2, palm=i===3,samurai=i===4,cyprus=i===5;
   const skin='#d5906b', ear='#b76850',hair='#733b20',beard='#8a4625';
-  const cloth=['#35394a','#101d22','#161b2b','#00a89d','#181921'][i];
-  const trim=['#747588','#00995a','#ea3057','#fde49e','#bd3322'][i];
-  const pants=palm?'#335f98':'#202535';
+  const cloth=['#35394a','#101d22','#161b2b','#00a89d','#181921','#0d4ec9'][i];
+  const trim=['#747588','#00995a','#ea3057','#fde49e','#bd3322','#f4f7fc'][i];
+  const pants=palm?'#335f98':cyprus?'#161820':'#202535';
   const gold=new T.MeshStandardMaterial({color:'#e4ae61',metalness:.65,roughness:.27});
   const lit=new T.MeshBasicMaterial({color:'#61ffef',toneMapped:false});
   const sphere=new T.SphereGeometry(1,24,18);
@@ -45,13 +45,35 @@ export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
   // Seat at .882. Knees remain below the underside of the desk at 1.475.
   oval(a,[0,1.055,0],[.295,.173,.365],pants);
   for(const s of [-1,1]){
-    const knee:Point=[-.69,1.012,s*.285],ankle:Point=[-.78,.226,s*.31];
-    link(a,[0,1.07,s*.17],knee,.178,.142,pants);
-    oval(a,knee,[.153,.144,.143],pants);
-    link(a,knee,ankle,.14,.098,pants);
-    oval(a,[-.872,.17,s*.31],[.248,.124,.134],'#171c29');
-    oval(a,[-.872,.088,s*.31],[.255,.047,.137],'#d2c8b7');
-    for(let k=0;k<3;k++)link(a,[-.89-.05*k,.284-.005*k,s*.31-.07],[-.89-.05*k,.284-.005*k,s*.31+.07],.011,.011,trim);
+    const hip:Point=[0,1.07,s*.17],knee:Point=[-.69,1.012,s*.285],ankle:Point=[-.78,.226,s*.31];
+    if(cyprus){
+      // @cypriotsmurf look: black athletic shorts, bare knees/calves, striped white crew socks & black slides
+      const shortEnd=V(hip).lerp(V(knee),.76).toArray() as Point;
+      const sockTop=V(knee).lerp(V(ankle),.44).toArray() as Point;
+      const stripe1a=V(knee).lerp(V(ankle),.49).toArray() as Point;
+      const stripe1b=V(knee).lerp(V(ankle),.525).toArray() as Point;
+      const stripe2a=V(knee).lerp(V(ankle),.565).toArray() as Point;
+      const stripe2b=V(knee).lerp(V(ankle),.60).toArray() as Point;
+      link(a,hip,shortEnd,.186,.164,pants);
+      link(a,shortEnd,knee,.145,.134,skin);
+      oval(a,knee,[.144,.136,.136],skin);
+      link(a,knee,sockTop,.132,.112,skin);
+      link(a,sockTop,ankle,.117,.102,'#f2f5fa');
+      link(a,stripe1a,stripe1b,.121,.120,'#161820');
+      link(a,stripe2a,stripe2b,.119,.117,'#161820');
+      // White socked foot inside black slide sandal
+      oval(a,[-.872,.17,s*.31],[.236,.106,.122],'#f2f5fa');
+      oval(a,[-.872,.09,s*.31],[.256,.045,.139],'#161820');
+      oval(a,[-.855,.192,s*.31],[.104,.092,.142],'#161820');
+      box(a,-.855,.274,s*.31,.048,.012,.138,'#f2f5fa');
+    }else{
+      link(a,hip,knee,.178,.142,pants);
+      oval(a,knee,[.153,.144,.143],pants);
+      link(a,knee,ankle,.14,.098,pants);
+      oval(a,[-.872,.17,s*.31],[.248,.124,.134],'#171c29');
+      oval(a,[-.872,.088,s*.31],[.255,.047,.137],'#d2c8b7');
+      for(let k=0;k<3;k++)link(a,[-.89-.05*k,.284-.005*k,s*.31-.07],[-.89-.05*k,.284-.005*k,s*.31+.07],.011,.011,trim);
+    }
   }
   const b=group(a,-.045,0,0,-.75);
   loft(b,[[1.02,.31,.267,0],[1.18,.343,.276,0],[1.53,.32,.231,.03],[1.895,.393,.249,.072],[2.043,.39,.204,.085],[2.12,.21,.157,.088],[2.13,.01,.01,.093]],cloth);
@@ -62,13 +84,43 @@ export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
     line(b,[[-.33,2.014,.097],[0,2.137,-.104],[.33,2.014,.097]],.09,'#00603c');
   }
   for(const s of [-1,1]){
-    line(b,[[s*.21,2.094,.177],[s*.17,2.021,.259],[s*.044,1.814,.322]],palm?.042:.032,trim);
+    if(!cyprus)line(b,[[s*.21,2.094,.177],[s*.17,2.021,.259],[s*.044,1.814,.322]],palm?.042:.032,trim);
     if(!i)line(b,[[s*.166,2.048,.25],[s*.123,1.89,.322],[s*.137,1.72,.304]],.009,'#b6b7b9');
     if(club){
       line(b,[[s*.25,1.973,.281],[s*.22,1.748,.31],[s*.04,1.543,.265]],.018,lit);
       oval(b,[s*.255,2.068,.068],[.1,.145,.181],'#252d42');
     }
     if(robe)line(b,[[s*.04,1.818,.32],[s*.041,1.43,.267],[s*.073,1.07,.272]],.027,trim);
+  }
+  if(cyprus){
+    // Open royal-blue tracksuit jacket over a flush white singlet, standing collar & gold medallion chain
+    loft(b,[
+      [1.03,.158,.082,.215],
+      [1.36,.168,.082,.222],
+      [1.72,.166,.080,.248],
+      [1.88,.154,.068,.252],
+      [1.92,.12,.038,.256],
+    ],'#f4f6fa');
+    // Flush upper-chest tan skin above the scooped white singlet neckline
+    loft(b,[
+      [1.90,.122,.034,.255],
+      [2.01,.126,.032,.238],
+      [2.09,.108,.026,.206],
+    ],skin);
+    // Standing royal-blue tracksuit collar with crisp white inner trim
+    loft(b,[[2.04,.198,.168,.092],[2.16,.190,.160,.092]],cloth);
+    line(b,[[-.175,2.156,.148],[-.172,2.165,.02],[0,2.172,-.064],[.172,2.165,.02],[.175,2.156,.148]],.016,trim);
+    for(const s of [-1,1]){
+      // Crisp white zipper piping down the unzipped front edges + diagonal lower side stripe
+      line(b,[[s*.172,2.148,.155],[s*.184,1.94,.265],[s*.168,1.52,.265],[s*.156,1.05,.252]],.019,trim);
+      line(b,[[s*.175,1.29,.255],[s*.285,1.20,.19],[s*.325,1.12,.06]],.036,trim);
+      // White singlet straps inside the open collar
+      line(b,[[s*.142,2.08,.182],[s*.132,1.98,.26],[s*.12,1.87,.292]],.02,'#f4f6fa');
+    }
+    // Gold chain & circular gold medallion resting clearly on the chest/singlet
+    line(b,[[-.122,2.08,.205],[-.088,1.94,.308],[0,1.745,.352],[.088,1.94,.308],[.122,2.08,.205]],.013,gold);
+    const medallion=cyl(b,0,1.725,.358,.048,.015,gold);
+    medallion.rotation.x=Math.PI/2;
   }
   if(club||samurai){
     const sword=group(b,0,1.693,-.346);sword.rotation.z=-.736;
@@ -139,6 +191,21 @@ export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
     oval(a,elbow,[.138,.129,.135],palm?skin:cloth);
     link(a,elbow,wrist,palm?.104:.13,.078,palm?skin:cloth);
     if(!palm)link(a,V(elbow).lerp(V(wrist),.82).toArray() as Point,wrist,.092,.083,trim);
+    if(cyprus){
+      // White athletic stripe running along the royal-blue tracksuit sleeves
+      line(a,[
+        [shoulder[0],shoulder[1]+.148,shoulder[2]+s*.03],
+        [elbow[0]+.01,elbow[1]+.122,elbow[2]+s*.04],
+        [wrist[0]+.06,wrist[1]+.088,wrist[2]+s*.02],
+      ],.022,trim);
+      // Shiny gold wristwatch on the left wrist
+      if(s===1){
+        const watchA=V(elbow).lerp(V(wrist),.87).toArray() as Point;
+        const watchB=V(elbow).lerp(V(wrist),.96).toArray() as Point;
+        link(a,watchA,watchB,.094,.090,gold);
+        oval(a,[watchB[0]+.02,watchB[1]+.065,watchB[2]+.02],[.044,.024,.052],gold);
+      }
+    }
     if(palm)leaf(a,shoulder[0]-.06,1.931,shoulder[2]+.16,-.6);
     oval(a,[-1.11,1.743,wrist[2]],[.152,.061,.099],skin);
     for(let k=-2;k<=1;k++){
@@ -184,6 +251,43 @@ export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
   oval(h,[0,-.079,.356],[.053,.042,.049],skin);
   oval(h,[0,-.209,.314],[.113,.023,.02],'#c17b60');
   line(h,[[-.115,-.193,.302],[-.05,-.2,.33],[.042,-.201,.33],[.116,-.186,.304]],.007,'#552721');
+  if(cyprus){
+    // Signature @cypriotsmurf thick dark horseshoe mustache, sculpted wayfarer sunglasses & black flat-top cadet cap
+    const stache='#161315';
+    line(h,[[-.162,-.228,.274],[-.136,-.168,.322],[-.068,-.138,.350],[0,-.132,.358],[.068,-.138,.350],[.136,-.168,.322],[.162,-.228,.274]],.033,stache);
+    oval(h,[0,-.136,.355],[.078,.034,.026],stache);
+    // Rounded wayfarer-style dark black sunglasses hugging the face
+    const frameMat=new T.MeshStandardMaterial({color:'#12141a',roughness:.22,metalness:.18});
+    const lensMat=new T.MeshStandardMaterial({color:'#070a10',roughness:.06,metalness:.72});
+    line(h,[[-.225,.082,.275],[-.12,.092,.322],[0,.078,.338],[.12,.092,.322],[.225,.082,.275]],.018,frameMat);
+    for(const s of [-1,1]){
+      const shade=group(h,s*.134,.038,.312,s*.30);
+      oval(shade,[0,0,0],[.096,.066,.024],frameMat);
+      oval(shade,[0,-.003,.010],[.082,.053,.017],lensMat);
+      // Crisp top wayfarer brow edge + subtle silver corner pin
+      box(shade,s*.01,.052,.004,.168,.024,.022,frameMat);
+      oval(shade,[s*.076,.048,.017],[.011,.006,.005],'#dbe2ee');
+      // Temple arm curving smoothly back over ear
+      line(h,[[s*.222,.074,.272],[s*.308,.066,.135],[s*.324,.054,-.012],[s*.316,-.018,-.062]],.013,frameMat);
+    }
+    // Snug black flat-top cadet / military cap covering skull top (.41) cleanly
+    const capMat=new T.MeshStandardMaterial({color:'#1b1d23',roughness:.84});
+    loft(h,[
+      [.148,.334,.338,-.018],
+      [.235,.334,.340,-.022],
+      [.345,.316,.322,-.024],
+      [.418,.292,.300,-.024],
+      [.428,.18,.18,-.024],
+      [.432,.01,.01,-.024],
+    ],capMat);
+    // Clean cap crown rim & contoured forward visor/brim
+    const brim=group(h,0,.162,.275);
+    brim.rotation.x=.16;
+    const visor=cyl(brim,0,0,0,.302,.024,capMat);
+    visor.scale.set(.95,1,.96);
+    const band=cyl(h,0,.168,-.018,.337,.038,'#111318');
+    band.scale.set(1,1,1.02);
+  }
   if(samurai){
     // Separate brow band and flared lacquered cheek plates leave the eyes open.
     loft(h,[[.146,.333,.321,-.012],[.253,.334,.321,-.021],[.262,.316,.311,-.02]],'#282832');
@@ -205,20 +309,25 @@ export function andrew(i:number,a:T.Group,{mesh,group,box,cyl}:SceneTools){
     for(let j=0;j<2;j++)line(h,[[.16,.22,-.285],[.41,.138,-.337],[.53+j*.17,-.017,-.25],[.72,-.216-j*.097,-.33]],.026,j?trim:'#131b24');
   }
   const pomade=new T.MeshStandardMaterial({color:'#6e361e',roughness:.225});
-  if(club)oval(h,[0,.191,-.07],[.321,.176,.297],"#693924");
-  oval(h,[0,.265,-.056],[club?.296:.336,.204,.335],palm?pomade:hair);
-  if(!club)oval(h,[0,.104,-.158],[.316,.28,.223],palm?pomade:hair);
-  if(palm||club){
-    for(let j=-6;j<=6;j++){
-      const f=j/6,x=f*(club?.219:.245),q=f*f;
-      line(h,[[x,.266-.045*q,.222-.092*q],[x+.051,.419-.062*q,club?.292:.219],[x+.034,(club?.563:.465)-q*.065,.028],[x*.86,.395,-.235],[x*.66,.23,-.324]],.049,palm?pomade:(j%3?hair:'#884721'));
-    }
+  if(cyprus){
+    // Neat short hair peeking only beneath the lower back/sides of the black cadet cap
+    oval(h,[0,.085,-.155],[.308,.165,.205],hair);
   }else{
-    for(let j=0;j<38;j++){
-      const t=j*2.4,r=Math.sqrt(j/38);
-      const x=.304*r*Math.sin(t),z=.315*r*Math.cos(t)-.02,y=.461-.194*r*r;
-      oval(h,[x,y,z],[.091,.092,.098],j%3?hair:'#8f4a24').rotation.z=t;
-      line(h,[[x-.05,y+.04,z+.052],[x,y+.065,z+.082],[x+.046,y+.009,z+.089],[x+.006,y-.031,z+.093]],.023,j%2?'#9e552d':'#7f3e20');
+    if(club)oval(h,[0,.191,-.07],[.321,.176,.297],"#693924");
+    oval(h,[0,.265,-.056],[club?.296:.336,.204,.335],palm?pomade:hair);
+    if(!club)oval(h,[0,.104,-.158],[.316,.28,.223],palm?pomade:hair);
+    if(palm||club){
+      for(let j=-6;j<=6;j++){
+        const f=j/6,x=f*(club?.219:.245),q=f*f;
+        line(h,[[x,.266-.045*q,.222-.092*q],[x+.051,.419-.062*q,club?.292:.219],[x+.034,(club?.563:.465)-q*.065,.028],[x*.86,.395,-.235],[x*.66,.23,-.324]],.049,palm?pomade:(j%3?hair:'#884721'));
+      }
+    }else{
+      for(let j=0;j<38;j++){
+        const t=j*2.4,r=Math.sqrt(j/38);
+        const x=.304*r*Math.sin(t),z=.315*r*Math.cos(t)-.02,y=.461-.194*r*r;
+        oval(h,[x,y,z],[.091,.092,.098],j%3?hair:'#8f4a24').rotation.z=t;
+        line(h,[[x-.05,y+.04,z+.052],[x,y+.065,z+.082],[x+.046,y+.009,z+.089],[x+.006,y-.031,z+.093]],.023,j%2?'#9e552d':'#7f3e20');
+      }
     }
   }
 }

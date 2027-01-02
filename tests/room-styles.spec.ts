@@ -44,3 +44,25 @@ test('room style, sound and portrait controls work across both homepages', async
   await expect(audio).toHaveAttribute('src', themeTracks.miami);
   await expectPlayback();
 });
+
+test('Greek-Cypriot room style loads cleanly in English, Russian and portrait views', async ({page}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await page.goto('/room/?style=cyprus');
+  const picker = page.locator('.styles > button');
+  await expect(picker).toHaveText('Cyprus', {timeout: 30_000});
+  await expect(page.locator('canvas')).toBeVisible({timeout: 30_000});
+
+  await page.locator('canvas').press('a');
+  await page.getByRole('button', {name: 'Outfit'}).click();
+  await page.getByRole('button', {name: 'Back'}).click();
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeVisible();
+
+  await page.locator('#room-language').click();
+  await expect(page).toHaveURL(/\/ru\/room\/$/);
+  await expect(picker).toHaveText('Кипр', {timeout: 30_000});
+  expect(errors).toEqual([]);
+});

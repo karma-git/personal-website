@@ -1,4 +1,4 @@
-export const styles = ['original','emerald','neon','miami','japan'];
+export const styles = ['original','emerald','neon','miami','japan','cyprus'];
 
 function read(key: string) {
   try { return localStorage.getItem('room.' + key) } catch { return null }

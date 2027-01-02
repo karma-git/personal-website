@@ -1,13 +1,14 @@
 import {japan,fuji} from './japan.js';
+import {cyprus,aegean} from './cyprus.js';
 import * as T from './vendor/three.module.min.js';
 import type {SceneTools,Paint} from './scene-types.js';
 
 import {styles as ids, preferences, saveStyle} from './preferences.js';
 
-const accents=['#ffad82','#83ff72','#49faff','#ff92bf','#ffc674'];
+const accents=['#ffad82','#83ff72','#49faff','#ff92bf','#ffc674','#4fb3ff'];
 export function picker(change:(index:number,id:string,userChoice:boolean)=>void){
   const ru=location.pathname.startsWith('/ru/');
-  const names=ru?['Оригинал','Слизерин','Неон','Майами','Япония']:['Original','Slytherin','Neon','Miami','Japan'];
+  const names=ru?['Оригинал','Слизерин','Неон','Майами','Япония','Кипр']:['Original','Slytherin','Neon','Miami','Japan','Cyprus'];
   const label=ru?'Стиль комнаты':'Room style';
   const main=document.querySelector('main')!;
   const bar=document.createElement('div');
@@ -75,7 +76,7 @@ export function picker(change:(index:number,id:string,userChoice:boolean)=>void)
     trigger.ariaLabel=label+' · '+names[i];
     trigger.style.setProperty('--tone',accents[i]);
     buttons.forEach((b,j)=>b.setAttribute('aria-checked',String(i===j)));
-    main.style.background=i?'radial-gradient(ellipse at 50% 56%, '+['','#146050','#48206b','#b84d78','#795328'][i]+', '+['','#051418','#090b24','#301d46','#211820'][i]+' 82%)':'';
+    main.style.background=i?'radial-gradient(ellipse at 50% 56%, '+['','#146050','#48206b','#b84d78','#795328','#1662b8'][i]+', '+['','#051418','#090b24','#301d46','#211820','#081b3a'][i]+' 82%)':'';
     main.style.setProperty('--accent',accents[i]);
     change(i,ids[i],userChoice);
   }
@@ -89,7 +90,7 @@ export function picker(change:(index:number,id:string,userChoice:boolean)=>void)
   select(ids.indexOf(preferences.style ?? 'original'));
 }
 
-export function decorate(i:number,root:T.Group,station:T.Group,{mesh,group,box,cyl,label,paint}:SceneTools,render:()=>void){
+export function decorate(i:number,root:T.Group,station:T.Group,{mesh,group,box,cyl,label,paint,hitbox,target}:SceneTools,render:()=>void):((active:boolean)=>void)|void{
   const magic=i===1,club=i===2,beach=i===3;
   const accent=accents[i],dark='#101527';
   const neon=(color:string)=>new T.MeshBasicMaterial({color,toneMapped:false});
@@ -104,7 +105,7 @@ export function decorate(i:number,root:T.Group,station:T.Group,{mesh,group,box,c
   }
   const wall=group(root,-2.62,3,-3.38);
   const sky=group(root,-4.76,3.04,.45,Math.PI/2);
-  const scenic:Paint=i===4?fuji:(c,w,h)=>{
+  const scenic:Paint=i===4?fuji:i===5?aegean:(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h);
     const colors=magic?['#44efc8','#057365','#001828']:club?['#100834','#7120a6','#f34990']:['#7e42bb','#ff6088','#ffce74'];
     colors.forEach((v,k)=>g.addColorStop(k/2,v));c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -127,20 +128,23 @@ export function decorate(i:number,root:T.Group,station:T.Group,{mesh,group,box,c
     }
   };
   label(sky,0,0,0,4.14,2.7,scenic);
-  if(i!==4)for(const x of [-2.08,0,2.08])box(sky,x,0,.03,.065,2.76,.08,dark);
-  for(const y of [-1.34,1.34])box(sky,0,y,.04,4.2,.045,.06,glow);
-  for(const x of [-4.84,6.83])box(root,x,.07,0,.04,.04,7,glow);
-  box(root,.96,.08,3.47,11.76,.042,.04,glow);
-  box(root,.96,4.71,-3.44,11.8,.044,.045,glow);
-  box(station,0,.04,.64,4.15,.048,.045,glow);
+  if(i!==4&&i!==5)for(const x of [-2.08,0,2.08])box(sky,x,0,.03,.065,2.76,.08,dark);
+  if(i!==5){
+    for(const y of [-1.34,1.34])box(sky,0,y,.04,4.2,.045,.06,glow);
+    for(const x of [-4.84,6.83])box(root,x,.07,0,.04,.04,7,glow);
+    box(root,.96,.08,3.47,11.76,.042,.04,glow);
+    box(root,.96,4.71,-3.44,11.8,.044,.045,glow);
+    box(station,0,.04,.64,4.15,.048,.045,glow);
+  }
   // Replace only the standby art. The existing screen remains the camera anchor.
   label(root,.93,2,-2.14,2.55,1.38,(c,w,h)=>{
-    scenic(c,w,h);c.fillStyle='#090c22c9';c.fillRect(0,h*.36,w,h*.4);
+    scenic(c,w,h);c.fillStyle=i===5?'#0a2852bd':'#090c22c9';c.fillRect(0,h*.36,w,h*.4);
     c.fillStyle='#fff';c.font='italic 900 78px sans-serif';c.textAlign='center';
-    c.fillText(['','DEEP LAKE','NIGHT FM','OCEAN 86','FUJI FM'][i],w/2,h*.61);
+    c.fillText(['','DEEP LAKE','NIGHT FM','OCEAN 86','FUJI FM','CYPRUS FM'][i],w/2,h*.61);
     c.font='bold 27px monospace';c.fillText('▶   TV   /   01 + 02',w/2,h*.71);
   });
   if(i===4){japan(root,wall,sky,{mesh,group,box,cyl,label},render);return}
+  if(i===5){return cyprus(root,wall,sky,{mesh,group,box,cyl,label,hitbox,target},render)}
   label(root,.93,3.61,-3.32,2.76,1.07,paint(dark,accent,[['','S E R P E N S','KARMA // 77','PALM CLUB'][i]]));
   if(magic){
     // Stagger the masonry seams and leave the interactive wall gear exposed.
