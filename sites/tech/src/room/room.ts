@@ -369,6 +369,13 @@ export async function buildRoom(canvas: HTMLCanvasElement, model: Promise<ArrayB
     snowboard,
   };
 
+  let ready = false;
+  let activeStyle = 0;
+  const layers=new Map<number,[T.Group,T.Group,((active:boolean)=>void)|void]>();
+  function syncLayerAnimations() {
+    layers.forEach(([, , animate], k) => animate?.(ready && k === activeStyle));
+  }
+
   function bind(gltf: GLTF) {
     gltf.scene.traverse(node => {
       if (node instanceof T.Mesh) {
@@ -413,16 +420,16 @@ export async function buildRoom(canvas: HTMLCanvasElement, model: Promise<ArrayB
       if(node instanceof T.Mesh && node.material instanceof T.MeshStandardMaterial)
         originals.set(node.material,node.material.color.clone());
     });
-    const layers=new Map<number,[T.Group,T.Group]>();
     picker((i,id,userChoice)=>{
+      activeStyle=i;
       music.setTheme(id,userChoice);
       for(const [m,color] of originals){
         m.color.copy(color);
         if(!i)continue;
         if(/wall_|plank|sofa|woven|walnut|roman_blind/.test(m.name)){
           const wall=m.name.includes('wall');
-          m.color.set((wall?['','#173138','#23204b','#fb809b','#ead8ad']:['','#185249','#463c81','#ffbab3','#d2b776'])[i]);
-          if(m.name.includes('sofa'))m.color.set(['','#006448','#992368','#17bdbe','#4a585c'][i]);
+          m.color.set((wall?['','#173138','#23204b','#fb809b','#ead8ad','#eef5fc']:['','#185249','#463c81','#ffbab3','#d2b776','#d5e3f2'])[i]);
+          if(m.name.includes('sofa'))m.color.set(['','#006448','#992368','#17bdbe','#4a585c','#0d4ec9'][i]);
         }
       }
       if(!outfits.has(i)){
@@ -433,17 +440,20 @@ export async function buildRoom(canvas: HTMLCanvasElement, model: Promise<ArrayB
       outfits.forEach((g,k)=>g.visible=i===k);
       if(i&&!layers.has(i)){
         const layer=group(scene,0,0,0),station=group(top,0,0,0);
-        decorate(i,layer,station,{mesh,group,box,cyl,label,paint,target,hitbox},render);
-        layers.set(i,[layer,station]);
+        const animate=decorate(i,layer,station,{mesh,group,box,cyl,label,paint,target,hitbox},render);
+        layers.set(i,[layer,station,animate]);
       }
-      layers.forEach(([a,b],k)=>a.visible=b.visible=k===i);
-      sun.color.set(['#ffe1b5','#a0e9fa','#b788ff','#ffd0a5','#ffdfae'][i]);
-      sun.intensity=[2.65,1.25,1.15,2.52,2.4][i];
-      windowMoon.color.set(['#7da5ff','#00ffad','#00ddff','#ff6972','#ffbe87'][i]);
-      windowMoon.intensity=i?18:4.5;
-      rim.color.set(['#eb7874','#00ff96','#ff0078','#ff4396','#ff7143'][i]);
-      rim.intensity=i?32:13;
-      deskLampLight.color.set(['#ffb562','#58ff00','#ff0088','#ffaa66','#ff8731'][i]);
+      layers.forEach(([a,b],k)=>{
+        a.visible=b.visible=k===i;
+      });
+      syncLayerAnimations();
+      sun.color.set(['#ffe1b5','#a0e9fa','#b788ff','#ffd0a5','#ffdfae','#fff3dc'][i]);
+      sun.intensity=[2.65,1.25,1.15,2.52,2.4,2.65][i];
+      windowMoon.color.set(['#7da5ff','#00ffad','#00ddff','#ff6972','#ffbe87','#48b6ff'][i]);
+      windowMoon.intensity=[4.5,18,18,18,18,14][i];
+      rim.color.set(['#eb7874','#00ff96','#ff0078','#ff4396','#ff7143','#4ea8ff'][i]);
+      rim.intensity=[13,32,32,32,32,20][i];
+      deskLampLight.color.set(['#ffb562','#58ff00','#ff0088','#ffaa66','#ff8731','#ffd28a'][i]);
       mobileStartX=i?.94:-1.6;
       mobileCenterX=mobileStartX;
       mobileViewWidth=i?14.7:8.4;
@@ -504,10 +514,18 @@ export async function buildRoom(canvas: HTMLCanvasElement, model: Promise<ArrayB
   canvas.addEventListener('wheel',event=>{
     if(event.ctrlKey)event.preventDefault();
   },{passive:false});
+  function isVisible(node: T.Object3D | null): boolean {
+    let cur: T.Object3D | null = node;
+    while (cur) {
+      if (!cur.visible) return false;
+      cur = cur.parent;
+    }
+    return true;
+  }
   function hit(e: PointerEvent): RoomTarget | undefined{const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
     const perch = cats.perch;
     const targets = perch ? [perch] : clickTargets;
-    let obj: T.Object3D | null | undefined = ray.intersectObjects(targets, true)[0]?.object;
+    let obj: T.Object3D | null | undefined = ray.intersectObjects(targets, true).find(entry => isVisible(entry.object))?.object;
     while (obj && !obj.userData.action) obj = obj.parent;
     return obj?.userData as RoomTarget | undefined;}
   canvas.onpointerdown=e=>{if(viewer.active||person.active)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch,centerX:mobileCenterX,moved:false};canvas.setPointerCapture(e.pointerId);};
@@ -611,4 +629,6 @@ export async function buildRoom(canvas: HTMLCanvasElement, model: Promise<ArrayB
     await new Promise(requestAnimationFrame);
   }
   if (gl.isContextLost()) throw Error('WebGL context lost');
+  ready = true;
+  syncLayerAnimations();
 }
